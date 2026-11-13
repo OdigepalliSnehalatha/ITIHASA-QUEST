@@ -1,8 +1,8 @@
-import React, { useState, useEffect } from 'react';
-import { Question, CartoonReactionType } from '../../types/game';
+import React, { useState, useEffect, useRef } from 'react';
+import { Question } from '../../types/game';
 import { NaturalJerry, NaturalTom } from '../cartoon/CartoonCharacters';
 import { soundManager } from '../../audio/soundManager';
-import { HelpCircle, ChevronRight, RotateCcw, Award, Sparkles, BookOpen } from 'lucide-react';
+import { HelpCircle, ChevronRight, Award, Sparkles, BookOpen } from 'lucide-react';
 import confetti from 'canvas-confetti';
 
 interface QuizGameProps {
@@ -33,7 +33,7 @@ export const QuizGame: React.FC<QuizGameProps> = ({
   const [isCorrect, setIsCorrect] = useState<boolean>(false);
   const [showHint, setShowHint] = useState<boolean>(false);
 
-  // Stats & Progress
+  // Stats & Streaks
   const [score, setScore] = useState<number>(0);
   const [cheeseCount, setCheeseCount] = useState<number>(0);
   const [correctCount, setCorrectCount] = useState<number>(0);
@@ -41,39 +41,29 @@ export const QuizGame: React.FC<QuizGameProps> = ({
   const [consecutiveWrong, setConsecutiveWrong] = useState<number>(0);
   const [incorrectList, setIncorrectList] = useState<Question[]>([]);
 
-  // Cartoon reaction state directly inside the question screen
-  const [cartoonReaction, setCartoonReaction] = useState<CartoonReactionType>('idle');
+  // Animation Engine States
+  // 'idle' | 'correct_cheese' | 'chase_hit_sequence' | 'middle_celebrate' | 'three_wrong_catch'
+  const [animationMode, setAnimationMode] = useState<'idle' | 'correct_cheese' | 'chase_hit_sequence' | 'middle_celebrate' | 'three_wrong_catch'>('idle');
+
+  // Slapstick Sub-phases for wrong answer chase
+  // 'running' -> 'hitting' -> 'dizzy_continue' -> 'reset'
+  const [chasePhase, setChasePhase] = useState<'running' | 'hitting' | 'dizzy_continue' | 'reset'>('running');
+
+  // Horizontal translation coordinates for running across the screen (%)
+  const [jerryX, setJerryX] = useState<number>(0);
+  const [tomX, setTomX] = useState<number>(0);
 
   const currentQ = questions[currentIndex];
+  const animationTimerRef = useRef<number[]>([]);
+
+  const clearAllTimers = () => {
+    animationTimerRef.current.forEach(id => clearTimeout(id));
+    animationTimerRef.current = [];
+  };
 
   useEffect(() => {
-    // Reset reaction to idle after 4.5 seconds unless in persistent streak state
-    if (cartoonReaction !== 'idle' && cartoonReaction !== 'streak_three_wrong') {
-      const timer = setTimeout(() => {
-        setCartoonReaction('idle');
-      }, 4200);
-      return () => clearTimeout(timer);
-    }
-  }, [cartoonReaction]);
-
-  // Particle effects on celebrations
-  useEffect(() => {
-    if (cartoonReaction === 'correct_single') {
-      confetti({
-        particleCount: 25,
-        spread: 50,
-        origin: { y: 0.7, x: 0.2 }, // Originating near Jerry on the left!
-        colors: ['#F59E0B', '#FBBF24', '#FDE68A', '#FEF08A']
-      });
-    } else if (cartoonReaction === 'streak_three_correct') {
-      confetti({
-        particleCount: 75,
-        spread: 90,
-        origin: { y: 0.6 },
-        colors: ['#FFD700', '#F59E0B', '#EF4444', '#10B981', '#3B82F6']
-      });
-    }
-  }, [cartoonReaction]);
+    return () => clearAllTimers();
+  }, []);
 
   if (!currentQ) {
     return (
@@ -86,8 +76,10 @@ export const QuizGame: React.FC<QuizGameProps> = ({
     );
   }
 
+  // --- ANSWER SELECTION HANDLER ---
   const handleSelectOption = (option: string) => {
     if (hasAnswered) return;
+    clearAllTimers();
     setSelectedOption(option);
     setHasAnswered(true);
     soundManager.playClick();
@@ -96,7 +88,7 @@ export const QuizGame: React.FC<QuizGameProps> = ({
     setIsCorrect(correct);
 
     if (correct) {
-      // Correct Answer logic
+      // ===== CORRECT ANSWER SCENARIO =====
       const pts = currentQ.points || 100;
       setScore(prev => prev + pts);
       setCheeseCount(prev => prev + 1);
@@ -106,42 +98,129 @@ export const QuizGame: React.FC<QuizGameProps> = ({
       setConsecutiveWrong(0);
 
       if (newStreak === 3) {
-        // Rule C: Three consecutive correct answers
-        setCartoonReaction('streak_three_correct');
+        // --- SCENARIO 3: THREE CONSECUTIVE CORRECT (Both Meet in the Middle!) ---
+        setAnimationMode('middle_celebrate');
         soundManager.playStreakCelebration();
         setScore(prev => prev + 50);
+
+        // Confetti shower
+        confetti({
+          particleCount: 85,
+          spread: 100,
+          origin: { y: 0.6 },
+          colors: ['#FFD700', '#F59E0B', '#EF4444', '#10B981', '#3B82F6']
+        });
+
+        // Return to sides after celebration
+        const t1 = window.setTimeout(() => {
+          setAnimationMode('idle');
+        }, 3800);
+        animationTimerRef.current.push(t1);
+
       } else {
-        // Rule A: Single correct answer
-        setCartoonReaction('correct_single');
-        soundManager.playCorrectAnswer();
+        // --- SCENARIO 1: SINGLE CORRECT ANSWER (Jerry Receives Cheese in place) ---
+        setAnimationMode('correct_cheese');
+        soundManager.playCheeseEat();
+
+        confetti({
+          particleCount: 30,
+          spread: 55,
+          origin: { y: 0.7, x: 0.18 },
+          colors: ['#F59E0B', '#FBBF24', '#FDE68A', '#FEF08A']
+        });
+
+        const t1 = window.setTimeout(() => {
+          setAnimationMode('idle');
+        }, 3600);
+        animationTimerRef.current.push(t1);
       }
+
     } else {
-      // Wrong Answer logic
+      // ===== WRONG ANSWER SCENARIOS =====
       setConsecutiveCorrect(0);
       const newWrongStreak = consecutiveWrong + 1;
       setConsecutiveWrong(newWrongStreak);
       setIncorrectList(prev => [...prev, currentQ]);
 
       if (newWrongStreak === 3) {
-        // Rule D: Three consecutive wrong answers
-        setCartoonReaction('streak_three_wrong');
-        soundManager.playStreakEncouragement();
+        // --- SCENARIO 4: THREE CONSECUTIVE WRONG ANSWERS ---
+        setAnimationMode('three_wrong_catch');
+        setChasePhase('running');
+        setJerryX(0);
+        setTomX(-30);
+        soundManager.playSlipWhistle();
+
+        // Step 1: Chase across to center
+        const t1 = window.setTimeout(() => {
+          setJerryX(40);
+          setTomX(30);
+          setChasePhase('hitting');
+          soundManager.playMalletHit();
+        }, 600);
+
+        // Step 2: Dizzy reaction
+        const t2 = window.setTimeout(() => {
+          setChasePhase('dizzy_continue');
+          setJerryX(65);
+          setTomX(50);
+        }, 1600);
+
+        // Step 3: Finish and show encouragement
+        const t3 = window.setTimeout(() => {
+          setJerryX(0);
+          setTomX(0);
+        }, 3500);
+
+        animationTimerRef.current.push(t1, t2, t3);
+
       } else {
-        // Rule B: Single wrong answer
-        setCartoonReaction('wrong_single');
-        soundManager.playWrongAnswer();
+        // --- SCENARIO 2: SINGLE WRONG ANSWER (Tom Chases & Hits Jerry with Mallet across screen) ---
+        setAnimationMode('chase_hit_sequence');
+        setChasePhase('running');
+        setJerryX(0);
+        setTomX(-25);
+        soundManager.playSlipWhistle();
+
+        // 1. Jerry sprints across, Tom follows wielding the mallet
+        const t1 = window.setTimeout(() => {
+          setJerryX(45);
+          setTomX(32);
+          setChasePhase('hitting');
+          soundManager.playMalletHit(); // Harmless squeak + wooden bonk!
+        }, 700);
+
+        // 2. Jerry gets squashed with dizzy stars, then recovers and continues running
+        const t2 = window.setTimeout(() => {
+          setChasePhase('dizzy_continue');
+          setJerryX(85);
+          setTomX(70);
+        }, 1700);
+
+        // 3. Complete chase and smoothly reset to original positions
+        const t3 = window.setTimeout(() => {
+          setJerryX(0);
+          setTomX(0);
+          setAnimationMode('idle');
+          setChasePhase('running');
+        }, 3800);
+
+        animationTimerRef.current.push(t1, t2, t3);
       }
     }
   };
 
   const handleNextQuestion = () => {
+    clearAllTimers();
     if (currentIndex + 1 < questions.length) {
       setCurrentIndex(prev => prev + 1);
       setSelectedOption(null);
       setHasAnswered(false);
       setIsCorrect(false);
       setShowHint(false);
-      setCartoonReaction('idle');
+      setAnimationMode('idle');
+      setChasePhase('running');
+      setJerryX(0);
+      setTomX(0);
       soundManager.playClick();
     } else {
       // Quiz Finished!
@@ -164,34 +243,42 @@ export const QuizGame: React.FC<QuizGameProps> = ({
   };
 
   const handleRetryCurrent = () => {
+    clearAllTimers();
     setSelectedOption(null);
     setHasAnswered(false);
     setIsCorrect(false);
-    setCartoonReaction('idle');
+    setAnimationMode('idle');
     setConsecutiveWrong(0);
+    setJerryX(0);
+    setTomX(0);
     soundManager.playClick();
   };
 
-  // Derive pose for Jerry (Left) and Tom (Right) based on actual reaction
-  let jerryPose: 'idle' | 'happy_dance' | 'chased_run' | 'duo_celebrate' | 'trapped' = 'idle';
-  let tomPose: 'idle' | 'surprised' | 'chase_run' | 'duo_celebrate' | 'catch_trap' = 'idle';
-  let showJerryCheese = false;
+  // Determine Character Poses based on actual animation mode and phase
+  let jerryPose: 'idle' | 'eating_cheese' | 'running' | 'squashed' | 'celebrate' = 'idle';
+  let tomPose: 'idle' | 'surprised' | 'chasing_with_mallet' | 'swinging_mallet' | 'celebrate' = 'idle';
 
-  if (cartoonReaction === 'correct_single') {
-    jerryPose = 'happy_dance';
+  if (animationMode === 'correct_cheese') {
+    jerryPose = 'eating_cheese';
     tomPose = 'surprised';
-    showJerryCheese = true;
-  } else if (cartoonReaction === 'wrong_single') {
-    jerryPose = 'chased_run';
-    tomPose = 'chase_run';
-  } else if (cartoonReaction === 'streak_three_correct') {
-    jerryPose = 'duo_celebrate';
-    tomPose = 'duo_celebrate';
-    showJerryCheese = true;
-  } else if (cartoonReaction === 'streak_three_wrong') {
-    jerryPose = 'trapped';
-    tomPose = 'catch_trap';
+  } else if (animationMode === 'chase_hit_sequence' || animationMode === 'three_wrong_catch') {
+    if (chasePhase === 'running') {
+      jerryPose = 'running';
+      tomPose = 'chasing_with_mallet';
+    } else if (chasePhase === 'hitting') {
+      jerryPose = 'squashed';
+      tomPose = 'swinging_mallet';
+    } else {
+      jerryPose = 'running';
+      tomPose = 'chasing_with_mallet';
+    }
+  } else if (animationMode === 'middle_celebrate') {
+    jerryPose = 'celebrate';
+    tomPose = 'celebrate';
   }
+
+  const isChaseActive = animationMode === 'chase_hit_sequence' || animationMode === 'three_wrong_catch';
+  const isMiddleCelebrate = animationMode === 'middle_celebrate';
 
   return (
     <div className="w-full max-w-6xl mx-auto flex flex-col gap-4 animate-fadeIn pb-8">
@@ -216,19 +303,19 @@ export const QuizGame: React.FC<QuizGameProps> = ({
         {/* Live Counters */}
         <div className="flex items-center gap-3 text-xs md:text-sm font-bold">
           {/* Cheese Counter */}
-          <div className="flex items-center gap-1.5 px-3 py-1 rounded-xl bg-amber-950/60 border border-amber-500/30 text-amber-300">
+          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-950/60 border border-amber-500/30 text-amber-300">
             <span>🧀</span>
             <span>{cheeseCount}</span>
           </div>
 
           {/* Streak Counter */}
-          <div className="flex items-center gap-1.5 px-3 py-1 rounded-xl bg-orange-950/60 border border-orange-500/30 text-orange-300">
+          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-orange-950/60 border border-orange-500/30 text-orange-300">
             <span>🔥</span>
             <span>{consecutiveCorrect}</span>
           </div>
 
           {/* Points Counter */}
-          <div className="flex items-center gap-1.5 px-3 py-1 rounded-xl bg-indigo-950/60 border border-indigo-500/30 text-yellow-300 font-mono">
+          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-950/60 border border-indigo-500/30 text-yellow-300 font-mono">
             <Sparkles className="w-4 h-4 text-yellow-400" />
             <span>{score} pts</span>
           </div>
@@ -251,32 +338,27 @@ export const QuizGame: React.FC<QuizGameProps> = ({
         />
       </div>
 
-      {/* --- INTEGRATED QUIZ QUESTION SCREEN WITH FLANKING CHARACTERS --- */}
-      {/* NO separate animation box! Jerry is on the Left, Tom is on the Right, seamlessly integrated! */}
-      <div className="relative w-full flex items-stretch gap-2 md:gap-4 lg:gap-6 mt-2">
-        {/* LEFT FLANK: NATURAL JERRY (The Mouse) */}
-        <div className="hidden md:flex flex-col items-center justify-end w-32 xl:w-44 shrink-0 pb-6 select-none">
+      {/* ========================================================================= */}
+      {/* --- INTEGRATED QUIZ QUESTION SCREEN WITH DIRECT NATURAL INTERACTIONS --- */}
+      {/* ========================================================================= */}
+      <div className="relative w-full flex items-stretch gap-2 md:gap-4 lg:gap-6 mt-1">
+        {/* LEFT FLANK: JERRY (Normal Resting Position on Left) */}
+        <div
+          className={`hidden md:flex flex-col items-center justify-end w-32 xl:w-44 shrink-0 pb-6 select-none transition-all duration-500 ${
+            isChaseActive || isMiddleCelebrate ? 'opacity-0 pointer-events-none' : 'opacity-100'
+          }`}
+        >
           <div className="flex flex-col items-center">
-            {cartoonReaction === 'correct_single' && (
-              <span className="text-[11px] font-bold text-amber-300 bg-amber-950/80 px-2 py-0.5 rounded-full border border-amber-500/40 mb-2 animate-bounce">
-                "Hooray! +1 Cheese!"
-              </span>
-            )}
-            {cartoonReaction === 'wrong_single' && (
-              <span className="text-[11px] font-bold text-rose-300 bg-rose-950/80 px-2 py-0.5 rounded-full border border-rose-500/40 mb-2 animate-pulse">
-                "Run, Jerry, Run!"
-              </span>
-            )}
-            {cartoonReaction === 'streak_three_correct' && (
-              <span className="text-[11px] font-bold text-yellow-300 bg-yellow-950/80 px-2 py-0.5 rounded-full border border-yellow-400 mb-2 animate-bounce">
-                "Super Duo Dance!"
+            {animationMode === 'correct_cheese' && (
+              <span className="text-[11px] font-bold text-amber-300 bg-amber-950/90 px-2.5 py-0.5 rounded-full border border-amber-400 mb-2 animate-bounce">
+                "Yummy cheese! 🧀"
               </span>
             )}
 
             <NaturalJerry
               pose={jerryPose}
               size="lg"
-              showCheese={showJerryCheese}
+              showCheese={animationMode === 'correct_cheese'}
             />
 
             <span className="text-[11px] font-serif font-bold text-amber-300/80 mt-1">
@@ -285,23 +367,23 @@ export const QuizGame: React.FC<QuizGameProps> = ({
           </div>
         </div>
 
-        {/* CENTER COLUMN: THE MAIN QUESTION CARD */}
-        <div className="flex-1 gold-card p-5 md:p-8 relative overflow-hidden flex flex-col justify-between min-h-[460px]">
+        {/* CENTER COLUMN: THE MAIN QUESTION CARD WITH DYNAMIC ANIMATION OVERLAY */}
+        <div className="flex-1 gold-card p-5 md:p-8 relative overflow-hidden flex flex-col justify-between min-h-[490px]">
           {/* Subtle Category Watermark */}
           <div className="absolute top-3 right-4 text-xs font-serif text-amber-500/40 uppercase tracking-widest pointer-events-none">
             {currentQ.category.replace('_', ' ')}
           </div>
 
-          {/* MOBILE ONLY: Inline Characters Header Banner */}
+          {/* MOBILE HEADER: Characters on top corners */}
           <div className="flex md:hidden items-center justify-between px-2 pb-3 mb-2 border-b border-amber-500/20">
             <div className="flex items-center gap-2">
-              <NaturalJerry pose={jerryPose} size="sm" showCheese={showJerryCheese} />
+              <NaturalJerry pose={jerryPose} size="sm" showCheese={animationMode === 'correct_cheese'} />
               <span className="text-xs font-bold text-amber-300 font-serif">Jerry</span>
             </div>
-            <div className="text-[11px] text-amber-200/70 font-serif italic text-center">
-              {cartoonReaction === 'correct_single' ? '✨ Splendid! Correct!' :
-               cartoonReaction === 'wrong_single' ? '💨 Oops! Try Again!' :
-               cartoonReaction === 'streak_three_correct' ? '🎉 Super Streak!' : 'Indian Knowledge Quest'}
+            <div className="text-[11px] text-amber-200/80 font-serif italic text-center">
+              {animationMode === 'correct_cheese' ? '✨ Jerry receives cheese!' :
+               isChaseActive ? '💨 Tom chases Jerry!' :
+               isMiddleCelebrate ? '🎉 Middle Celebration!' : 'ITIHASA Quest'}
             </div>
             <div className="flex items-center gap-2">
               <span className="text-xs font-bold text-amber-300 font-serif">Tom</span>
@@ -309,46 +391,97 @@ export const QuizGame: React.FC<QuizGameProps> = ({
             </div>
           </div>
 
-          {/* SLAPSTICK CHASE OVERLAY ON WRONG ANSWER (Rule B) */}
-          {cartoonReaction === 'wrong_single' && (
-            <div className="w-full mb-4 py-2 px-4 rounded-xl bg-gradient-to-r from-rose-950/80 via-red-900/60 to-amber-950/80 border border-rose-500/40 animate-fadeIn flex items-center justify-between">
-              <div className="flex items-center gap-2 text-rose-200 text-xs md:text-sm font-bold">
-                <span className="text-lg">💨</span>
-                <span>Oops! Try Again! Every Mistake Helps You Learn!</span>
+          {/* ----------------------------------------------------------------------- */}
+          {/* --- SCENARIO 2 & 5: TOM CHASES AND HITS JERRY ACROSS QUESTION SCREEN --- */}
+          {/* ----------------------------------------------------------------------- */}
+          {isChaseActive && (
+            <div className="absolute inset-x-0 top-0 h-44 z-30 pointer-events-none overflow-hidden flex items-end">
+              {/* Slapstick Action Lane */}
+              <div
+                className="relative w-full h-full flex items-end transition-all duration-700 ease-out"
+                style={{ transform: `translateX(${jerryX}%)` }}
+              >
+                {/* Jerry Running Ahead or Getting Squashed */}
+                <div className="absolute bottom-2 flex flex-col items-center">
+                  <NaturalJerry
+                    pose={chasePhase === 'hitting' ? 'squashed' : 'running'}
+                    size="md"
+                  />
+                </div>
+
+                {/* Tom Following Behind with Mallet Raised */}
+                <div
+                  className="absolute bottom-2 transition-all duration-500 ease-out"
+                  style={{ transform: `translateX(${tomX - jerryX - 85}px)` }}
+                >
+                  <NaturalTom
+                    pose={chasePhase === 'hitting' ? 'swinging_mallet' : 'chasing_with_mallet'}
+                    size="md"
+                  />
+                </div>
               </div>
-              <span className="text-xs text-amber-300/80 font-mono">Slapstick Cartoon Reaction</span>
             </div>
           )}
 
-          {/* THREE CONSECUTIVE CORRECT STREAK BANNER (Rule C) */}
-          {cartoonReaction === 'streak_three_correct' && (
-            <div className="w-full mb-4 py-2.5 px-4 rounded-xl bg-gradient-to-r from-yellow-500/90 via-amber-400/90 to-yellow-600/90 text-stone-950 font-black text-xs md:text-sm shadow-xl flex items-center justify-between animate-bounce">
-              <div className="flex items-center gap-2">
-                <span className="text-lg">👑</span>
-                <span>SUPER STREAK! 3 CONSECUTIVE CORRECT!</span>
+          {/* ----------------------------------------------------------------------- */}
+          {/* --- SCENARIO 4: THREE CONSECUTIVE CORRECT (BOTH CELEBRATE IN MIDDLE) --- */}
+          {/* ----------------------------------------------------------------------- */}
+          {isMiddleCelebrate && (
+            <div className="absolute inset-x-0 top-6 z-30 pointer-events-none flex flex-col items-center justify-center animate-fadeIn">
+              <div className="flex items-end justify-center gap-6">
+                <NaturalJerry pose="celebrate" size="lg" showCheese={true} />
+                <div className="flex flex-col items-center justify-center mb-6">
+                  <span className="text-4xl animate-bounce">👑</span>
+                  <span className="text-xs font-black text-amber-300 font-mono tracking-wider">
+                    PERFECT DUO!
+                  </span>
+                </div>
+                <NaturalTom pose="celebrate" size="lg" />
               </div>
-              <span className="bg-stone-950 text-yellow-300 px-2 py-0.5 rounded text-xs">
+            </div>
+          )}
+
+          {/* NOTIFICATION BANNERS */}
+          {/* Wrong Answer Banner */}
+          {animationMode === 'chase_hit_sequence' && (
+            <div className="w-full mb-3 py-2 px-4 rounded-xl bg-gradient-to-r from-rose-950/90 via-red-900/80 to-amber-950/90 border border-rose-500/50 animate-fadeIn flex items-center justify-between shadow-lg">
+              <div className="flex items-center gap-2 text-rose-200 text-xs md:text-sm font-bold">
+                <span className="text-lg">🔨</span>
+                <span>Oops! Try Again! Every Mistake Helps You Learn!</span>
+              </div>
+              <span className="text-[11px] text-amber-300 font-mono">Slapstick Hit Reaction</span>
+            </div>
+          )}
+
+          {/* Three Consecutive Correct Banner */}
+          {isMiddleCelebrate && (
+            <div className="w-full mb-3 py-2.5 px-4 rounded-xl bg-gradient-to-r from-yellow-400 via-amber-400 to-yellow-500 text-stone-950 font-black text-xs md:text-sm shadow-2xl flex items-center justify-between animate-bounce">
+              <div className="flex items-center gap-2">
+                <span className="text-xl">🌟</span>
+                <span>AMAZING! THREE CORRECT ANSWERS!</span>
+              </div>
+              <span className="bg-stone-950 text-yellow-300 px-2.5 py-0.5 rounded-full text-xs font-mono font-bold">
                 +50 BONUS COINS!
               </span>
             </div>
           )}
 
-          {/* THREE CONSECUTIVE WRONG ENCOURAGEMENT BANNER (Rule D) */}
-          {cartoonReaction === 'streak_three_wrong' && (
-            <div className="w-full mb-4 p-3 rounded-xl bg-gradient-to-r from-orange-950 via-amber-900 to-yellow-950 border border-amber-400 text-amber-100 flex flex-col md:flex-row items-center justify-between gap-3 animate-fadeIn">
+          {/* Three Consecutive Wrong Banner */}
+          {animationMode === 'three_wrong_catch' && (
+            <div className="w-full mb-3 p-3 rounded-xl bg-gradient-to-r from-orange-950 via-amber-900 to-yellow-950 border-2 border-amber-400 text-amber-100 flex flex-col md:flex-row items-center justify-between gap-3 animate-fadeIn shadow-2xl">
               <div className="flex items-center gap-2 text-xs md:text-sm font-bold">
                 <span className="text-xl">🛡️</span>
-                <span>Don't Give Up! Every Mistake Helps You Learn!</span>
+                <span>Keep Trying! You Can Do It!</span>
               </div>
               <div className="flex items-center gap-2">
                 <button
                   onClick={handleRetryCurrent}
-                  className="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-stone-950 text-xs font-bold transition"
+                  className="px-4 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-stone-950 text-xs font-bold transition shadow-md"
                 >
                   🔄 Retry Question
                 </button>
                 <button
-                  onClick={() => setCartoonReaction('idle')}
+                  onClick={() => setAnimationMode('idle')}
                   className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-200 text-xs transition"
                 >
                   Continue
@@ -357,31 +490,31 @@ export const QuizGame: React.FC<QuizGameProps> = ({
             </div>
           )}
 
-          {/* Question Text */}
-          <div className="mb-5">
+          {/* Question Text Box with Maximum Contrast & Readability */}
+          <div className="question-parchment p-4 md:p-5 mb-4">
             {currentQ.subCategory && (
-              <span className="inline-block px-3 py-1 rounded-md bg-amber-500/10 border border-amber-500/30 text-amber-400 text-xs font-semibold mb-2">
+              <span className="inline-block px-3 py-1 rounded-md bg-amber-500/20 border border-amber-400/40 text-amber-300 text-xs font-semibold mb-2">
                 {currentQ.subCategory}
               </span>
             )}
-            <h3 className="text-base md:text-xl font-bold text-amber-50 leading-relaxed">
+            <h3 className="text-base md:text-xl font-bold text-amber-50 leading-relaxed drop-shadow">
               {currentQ.question}
             </h3>
           </div>
 
           {/* Options Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-5">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-4">
             {currentQ.options && currentQ.options.map((option, idx) => {
               const isThisSelected = selectedOption === option;
               const isThisCorrect = String(option).trim().toLowerCase() === String(currentQ.correctAnswer).trim().toLowerCase();
 
-              let btnStyle = "bg-slate-900/80 border-amber-500/20 text-amber-100 hover:border-amber-400 hover:bg-slate-800/90";
+              let btnStyle = "bg-slate-900/90 border-amber-500/30 text-amber-100 hover:border-amber-400 hover:bg-slate-800/95";
 
               if (hasAnswered) {
                 if (isThisCorrect) {
-                  btnStyle = "bg-emerald-900/85 border-emerald-400 text-emerald-100 shadow-[0_0_15px_#10B981]";
+                  btnStyle = "bg-emerald-900/90 border-emerald-400 text-emerald-100 shadow-[0_0_18px_#10B981]";
                 } else if (isThisSelected && !isThisCorrect) {
-                  btnStyle = "bg-rose-950/85 border-rose-500 text-rose-200 shadow-[0_0_15px_#EF4444]";
+                  btnStyle = "bg-rose-950/90 border-rose-500 text-rose-200 shadow-[0_0_18px_#EF4444]";
                 } else {
                   btnStyle = "opacity-45 border-transparent bg-slate-900/40 text-slate-400";
                 }
@@ -394,10 +527,10 @@ export const QuizGame: React.FC<QuizGameProps> = ({
                   onClick={() => handleSelectOption(option)}
                   className={`flex items-center gap-3 p-3.5 md:p-4 rounded-xl border text-left font-medium transition-all duration-200 ${btnStyle}`}
                 >
-                  <span className="w-7 h-7 md:w-8 md:h-8 rounded-lg bg-amber-500/10 border border-amber-500/30 flex items-center justify-center font-bold text-xs text-amber-300 shrink-0">
+                  <span className="w-8 h-8 rounded-lg bg-amber-500/20 border border-amber-500/40 flex items-center justify-center font-bold text-xs text-amber-300 shrink-0">
                     {String.fromCharCode(65 + idx)}
                   </span>
-                  <span className="text-xs md:text-sm font-medium leading-snug">{option}</span>
+                  <span className="text-xs md:text-sm font-semibold leading-snug">{option}</span>
                 </button>
               );
             })}
@@ -405,7 +538,7 @@ export const QuizGame: React.FC<QuizGameProps> = ({
 
           {/* Hint Section */}
           {currentQ.hint && !hasAnswered && (
-            <div className="flex items-center justify-between text-xs text-amber-300/80 pt-2 border-t border-amber-500/10">
+            <div className="flex items-center justify-between text-xs text-amber-300/80 pt-2 border-t border-amber-500/20">
               <button
                 onClick={() => setShowHint(!showHint)}
                 className="inline-flex items-center gap-1.5 hover:text-amber-200"
@@ -414,7 +547,7 @@ export const QuizGame: React.FC<QuizGameProps> = ({
                 <span>{showHint ? 'Hide Clue' : 'Need a Clue from Jerry?'}</span>
               </button>
               {showHint && (
-                <span className="italic bg-amber-950/40 px-3 py-1 rounded border border-amber-500/20 text-amber-200">
+                <span className="italic bg-amber-950/60 px-3 py-1 rounded border border-amber-500/30 text-amber-200">
                   💡 {currentQ.hint}
                 </span>
               )}
@@ -423,7 +556,7 @@ export const QuizGame: React.FC<QuizGameProps> = ({
 
           {/* Explanation & Next Question Button */}
           {hasAnswered && (
-            <div className="mt-4 pt-4 border-t border-amber-500/20 bg-slate-950/60 p-4 rounded-xl animate-fadeIn">
+            <div className="mt-3 pt-3 border-t border-amber-500/30 bg-slate-950/80 p-4 rounded-xl animate-fadeIn">
               <div className="flex items-center gap-2 text-amber-400 font-bold text-xs md:text-sm mb-1.5">
                 <BookOpen className="w-4 h-4" />
                 <span>Historical Explanation:</span>
@@ -432,7 +565,7 @@ export const QuizGame: React.FC<QuizGameProps> = ({
                 {currentQ.explanation}
               </p>
               {currentQ.sourceReference && (
-                <div className="text-[11px] text-amber-300/60 italic">
+                <div className="text-[11px] text-amber-300/70 italic">
                   <span>Reference: </span>
                   <span>{currentQ.sourceReference}</span>
                 </div>
@@ -442,7 +575,7 @@ export const QuizGame: React.FC<QuizGameProps> = ({
               <div className="flex justify-end mt-3">
                 <button
                   onClick={handleNextQuestion}
-                  className="btn-royal-gold px-6 py-2 rounded-xl flex items-center gap-2 text-xs md:text-sm shadow-lg font-bold"
+                  className="btn-royal-gold px-6 py-2.5 rounded-xl flex items-center gap-2 text-xs md:text-sm shadow-xl font-bold"
                 >
                   <span>{currentIndex + 1 === questions.length ? 'View Grand Results' : 'Next Question'}</span>
                   <ChevronRight className="w-4 h-4" />
@@ -452,22 +585,16 @@ export const QuizGame: React.FC<QuizGameProps> = ({
           )}
         </div>
 
-        {/* RIGHT FLANK: NATURAL TOM (The Cat) */}
-        <div className="hidden md:flex flex-col items-center justify-end w-36 xl:w-48 shrink-0 pb-6 select-none">
+        {/* RIGHT FLANK: TOM (Normal Resting Position on Right) */}
+        <div
+          className={`hidden md:flex flex-col items-center justify-end w-36 xl:w-48 shrink-0 pb-6 select-none transition-all duration-500 ${
+            isChaseActive || isMiddleCelebrate ? 'opacity-0 pointer-events-none' : 'opacity-100'
+          }`}
+        >
           <div className="flex flex-col items-center">
-            {cartoonReaction === 'correct_single' && (
-              <span className="text-[11px] font-bold text-amber-300 bg-amber-950/80 px-2 py-0.5 rounded-full border border-amber-500/40 mb-2 animate-bounce">
-                "Wow! Spot on!"
-              </span>
-            )}
-            {cartoonReaction === 'wrong_single' && (
-              <span className="text-[11px] font-bold text-rose-300 bg-rose-950/80 px-2 py-0.5 rounded-full border border-rose-500/40 mb-2 animate-pulse">
-                "Gotcha, Jerry!"
-              </span>
-            )}
-            {cartoonReaction === 'streak_three_correct' && (
-              <span className="text-[11px] font-bold text-yellow-300 bg-yellow-950/80 px-2 py-0.5 rounded-full border border-yellow-400 mb-2 animate-bounce">
-                "High five, buddy!"
+            {animationMode === 'correct_cheese' && (
+              <span className="text-[11px] font-bold text-emerald-300 bg-emerald-950/90 px-2.5 py-0.5 rounded-full border border-emerald-400 mb-2 animate-bounce">
+                "Nicely done!"
               </span>
             )}
 
