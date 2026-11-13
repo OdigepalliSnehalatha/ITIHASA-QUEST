@@ -10,7 +10,7 @@ import {
 import { soundManager } from './audio/soundManager';
 
 // Components
-import { NaturalTom, NaturalJerry } from './components/cartoon/CartoonCharacters';
+import { Realistic3DTom, Realistic3DJerry } from './components/cartoon/CartoonCharacters';
 import { WorldViewer3D } from './components/3d/WorldViewer3D';
 import { QuizGame } from './components/quiz/QuizGame';
 import { QuizResults } from './components/quiz/QuizResults';
@@ -296,9 +296,8 @@ export const App: React.FC = () => {
         {/* 1. WELCOME SCREEN */}
         {screen === 'welcome' && (
           <div className="w-full max-w-4xl text-center flex flex-col items-center gap-8 py-8 animate-fadeIn">
-            {/* Title & Subtitle */}
             <div>
-              <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs md:text-sm font-serif font-bold uppercase tracking-widest mb-4">
+              <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-amber-500/15 border border-amber-400/40 text-amber-300 text-xs md:text-sm font-serif font-bold uppercase tracking-widest mb-4 shadow-lg">
                 👑 The Grand Indian Educational Adventure
               </div>
 
@@ -311,27 +310,27 @@ export const App: React.FC = () => {
               </p>
             </div>
 
-            {/* Seamless Natural Tom & Jerry Presentation (No separate boxes or cards!) */}
-            <div className="w-full max-w-lg flex items-end justify-center gap-8 md:gap-16 py-4 select-none">
+            {/* Seamless 3D Tom & Jerry Presentation */}
+            <div className="w-full max-w-xl flex items-end justify-center gap-8 md:gap-16 py-4 select-none">
               <div className="flex flex-col items-center">
-                <span className="text-xs font-serif text-amber-300/80 mb-1 font-bold">Tom • The Scholar</span>
-                <NaturalTom pose="idle" size="lg" />
+                <span className="text-xs font-serif text-amber-300/80 mb-1 font-bold">3D Tom • The Scholar</span>
+                <Realistic3DTom pose="idle" size="lg" />
               </div>
 
-              <div className="flex flex-col items-center justify-center pb-8 text-center">
-                <div className="text-3xl mb-1 animate-bounce">📜</div>
+              <div className="flex flex-col items-center justify-center pb-12 text-center">
+                <div className="text-4xl mb-1 animate-bounce">📜</div>
                 <span className="text-xs font-serif font-bold text-amber-300 tracking-wider uppercase">Vedic Wisdom</span>
-                <span className="text-[11px] text-amber-200/60 italic">& Adventure</span>
+                <span className="text-[11px] text-amber-200/70 italic">& Slapstick Fun</span>
               </div>
 
               <div className="flex flex-col items-center">
-                <span className="text-xs font-serif text-amber-300/80 mb-1 font-bold">Jerry • The Brave</span>
-                <NaturalJerry pose="happy_dance" size="lg" showCheese={true} />
+                <span className="text-xs font-serif text-amber-300/80 mb-1 font-bold">3D Jerry • The Brave</span>
+                <Realistic3DJerry pose="eating_cheese" size="lg" showCheese={true} />
               </div>
             </div>
 
             {/* Adventure Intro Description */}
-            <p className="text-sm md:text-base text-amber-100/80 max-w-2xl leading-relaxed">
+            <p className="text-sm md:text-base text-amber-100/90 max-w-2xl leading-relaxed">
               Embark on an epic educational quest with <strong>Tom & Jerry</strong> across ancient Indian kingdoms,
               the sacred verses of the Vedas, the heroic tales of the Ramayana and Mahabharata,
               timeless cultural heritage, and groundbreaking Indian scientific discoveries.
@@ -344,7 +343,7 @@ export const App: React.FC = () => {
                 soundManager.startAmbientMusic();
                 setScreen('menu');
               }}
-              className="btn-royal-gold px-10 py-4 rounded-2xl text-base md:text-lg font-black flex items-center gap-3 shadow-[0_0_30px_rgba(245,158,11,0.5)] animate-pulse"
+              className="btn-royal-gold px-10 py-4 rounded-2xl text-base md:text-lg font-black flex items-center gap-3 shadow-[0_0_30px_rgba(245,158,11,0.6)] animate-pulse"
             >
               <Play className="w-5 h-5 fill-current" />
               <span>Begin Your Adventure</span>
@@ -355,12 +354,12 @@ export const App: React.FC = () => {
         {/* 2. MAIN MENU SCREEN */}
         {screen === 'menu' && (
           <div className="w-full max-w-5xl flex flex-col gap-8 animate-fadeIn pb-8">
-            {/* Seamless Companions Greeting Bar (Clean & integrated) */}
+            {/* Seamless 3D Companions Greeting Bar */}
             <div className="gold-card p-6 flex flex-col md:flex-row items-center justify-between gap-6">
               <div className="flex items-center gap-6">
                 <div className="flex items-center gap-2">
-                  <NaturalJerry pose="happy_dance" size="sm" showCheese={true} />
-                  <NaturalTom pose="idle" size="sm" />
+                  <Realistic3DJerry pose="eating_cheese" size="sm" showCheese={true} />
+                  <Realistic3DTom pose="idle" size="sm" />
                 </div>
                 <div>
                   <h2 className="font-serif text-xl md:text-2xl font-bold text-amber-100">
@@ -540,7 +539,7 @@ export const App: React.FC = () => {
           />
         )}
 
-        {/* 5. QUIZ GAMEPLAY SCREEN (With Natural Tom & Jerry Integrated Flanks!) */}
+        {/* 5. QUIZ GAMEPLAY SCREEN */}
         {screen === 'quiz' && (
           <QuizGame
             questions={activeQuestions}
@@ -611,7 +610,7 @@ export const App: React.FC = () => {
           <span>Indian Heritage & Wisdom</span>
         </div>
         <div>
-          <span>Starring Tom & Jerry with Natural In-Screen Cartoon Animations</span>
+          <span>Starring 3D CGI Tom & Jerry with Natural In-Screen Cartoon Animations</span>
         </div>
       </footer>
     </div>

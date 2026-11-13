@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Question } from '../../types/game';
-import { NaturalJerry, NaturalTom } from '../cartoon/CartoonCharacters';
+import { Realistic3DJerry, Realistic3DTom } from '../cartoon/CartoonCharacters';
 import { soundManager } from '../../audio/soundManager';
 import { HelpCircle, ChevronRight, Award, Sparkles, BookOpen } from 'lucide-react';
 import confetti from 'canvas-confetti';
@@ -153,7 +153,7 @@ export const QuizGame: React.FC<QuizGameProps> = ({
         // Step 1: Chase across to center
         const t1 = window.setTimeout(() => {
           setJerryX(40);
-          setTomX(30);
+          setTomX(28);
           setChasePhase('hitting');
           soundManager.playMalletHit();
         }, 600);
@@ -184,16 +184,16 @@ export const QuizGame: React.FC<QuizGameProps> = ({
         // 1. Jerry sprints across, Tom follows wielding the mallet
         const t1 = window.setTimeout(() => {
           setJerryX(45);
-          setTomX(32);
+          setTomX(30);
           setChasePhase('hitting');
-          soundManager.playMalletHit(); // Harmless squeak + wooden bonk!
+          soundManager.playMalletHit(); // Harmless squeak + wooden mallet bonk!
         }, 700);
 
         // 2. Jerry gets squashed with dizzy stars, then recovers and continues running
         const t2 = window.setTimeout(() => {
           setChasePhase('dizzy_continue');
           setJerryX(85);
-          setTomX(70);
+          setTomX(68);
         }, 1700);
 
         // 3. Complete chase and smoothly reset to original positions
@@ -303,19 +303,19 @@ export const QuizGame: React.FC<QuizGameProps> = ({
         {/* Live Counters */}
         <div className="flex items-center gap-3 text-xs md:text-sm font-bold">
           {/* Cheese Counter */}
-          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-950/60 border border-amber-500/30 text-amber-300">
+          <div className="flex items-center gap-1.5 px-3 py-1 rounded-xl bg-amber-950/60 border border-amber-500/30 text-amber-300">
             <span>🧀</span>
             <span>{cheeseCount}</span>
           </div>
 
           {/* Streak Counter */}
-          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-orange-950/60 border border-orange-500/30 text-orange-300">
+          <div className="flex items-center gap-1.5 px-3 py-1 rounded-xl bg-orange-950/60 border border-orange-500/30 text-orange-300">
             <span>🔥</span>
             <span>{consecutiveCorrect}</span>
           </div>
 
           {/* Points Counter */}
-          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-950/60 border border-indigo-500/30 text-yellow-300 font-mono">
+          <div className="flex items-center gap-1.5 px-3 py-1 rounded-xl bg-indigo-950/60 border border-indigo-500/30 text-yellow-300 font-mono">
             <Sparkles className="w-4 h-4 text-yellow-400" />
             <span>{score} pts</span>
           </div>
@@ -339,10 +339,10 @@ export const QuizGame: React.FC<QuizGameProps> = ({
       </div>
 
       {/* ========================================================================= */}
-      {/* --- INTEGRATED QUIZ QUESTION SCREEN WITH DIRECT NATURAL INTERACTIONS --- */}
+      {/* --- INTEGRATED QUIZ QUESTION SCREEN WITH REALISTIC 3D CHARACTERS --- */}
       {/* ========================================================================= */}
       <div className="relative w-full flex items-stretch gap-2 md:gap-4 lg:gap-6 mt-1">
-        {/* LEFT FLANK: JERRY (Normal Resting Position on Left) */}
+        {/* LEFT FLANK: 3D JERRY (Normal Resting Position on Left) */}
         <div
           className={`hidden md:flex flex-col items-center justify-end w-32 xl:w-44 shrink-0 pb-6 select-none transition-all duration-500 ${
             isChaseActive || isMiddleCelebrate ? 'opacity-0 pointer-events-none' : 'opacity-100'
@@ -351,33 +351,33 @@ export const QuizGame: React.FC<QuizGameProps> = ({
           <div className="flex flex-col items-center">
             {animationMode === 'correct_cheese' && (
               <span className="text-[11px] font-bold text-amber-300 bg-amber-950/90 px-2.5 py-0.5 rounded-full border border-amber-400 mb-2 animate-bounce">
-                "Yummy cheese! 🧀"
+                "Delicious cheese! 🧀"
               </span>
             )}
 
-            <NaturalJerry
+            <Realistic3DJerry
               pose={jerryPose}
               size="lg"
               showCheese={animationMode === 'correct_cheese'}
             />
 
             <span className="text-[11px] font-serif font-bold text-amber-300/80 mt-1">
-              Jerry
+              3D Jerry
             </span>
           </div>
         </div>
 
-        {/* CENTER COLUMN: THE MAIN QUESTION CARD WITH DYNAMIC ANIMATION OVERLAY */}
-        <div className="flex-1 gold-card p-5 md:p-8 relative overflow-hidden flex flex-col justify-between min-h-[490px]">
+        {/* CENTER COLUMN: THE MAIN QUESTION CARD WITH 3D SLAPSTICK OVERLAY */}
+        <div className="flex-1 gold-card p-5 md:p-8 relative overflow-hidden flex flex-col justify-between min-h-[500px]">
           {/* Subtle Category Watermark */}
           <div className="absolute top-3 right-4 text-xs font-serif text-amber-500/40 uppercase tracking-widest pointer-events-none">
             {currentQ.category.replace('_', ' ')}
           </div>
 
-          {/* MOBILE HEADER: Characters on top corners */}
+          {/* MOBILE HEADER: 3D Characters on top corners */}
           <div className="flex md:hidden items-center justify-between px-2 pb-3 mb-2 border-b border-amber-500/20">
             <div className="flex items-center gap-2">
-              <NaturalJerry pose={jerryPose} size="sm" showCheese={animationMode === 'correct_cheese'} />
+              <Realistic3DJerry pose={jerryPose} size="sm" showCheese={animationMode === 'correct_cheese'} />
               <span className="text-xs font-bold text-amber-300 font-serif">Jerry</span>
             </div>
             <div className="text-[11px] text-amber-200/80 font-serif italic text-center">
@@ -387,34 +387,34 @@ export const QuizGame: React.FC<QuizGameProps> = ({
             </div>
             <div className="flex items-center gap-2">
               <span className="text-xs font-bold text-amber-300 font-serif">Tom</span>
-              <NaturalTom pose={tomPose} size="sm" />
+              <Realistic3DTom pose={tomPose} size="sm" />
             </div>
           </div>
 
           {/* ----------------------------------------------------------------------- */}
-          {/* --- SCENARIO 2 & 5: TOM CHASES AND HITS JERRY ACROSS QUESTION SCREEN --- */}
+          {/* --- SCENARIO 2 & 5: 3D TOM CHASES AND HITS JERRY ACROSS QUESTION SCREEN --- */}
           {/* ----------------------------------------------------------------------- */}
           {isChaseActive && (
-            <div className="absolute inset-x-0 top-0 h-44 z-30 pointer-events-none overflow-hidden flex items-end">
+            <div className="absolute inset-x-0 top-0 h-48 z-30 pointer-events-none overflow-hidden flex items-end">
               {/* Slapstick Action Lane */}
               <div
                 className="relative w-full h-full flex items-end transition-all duration-700 ease-out"
                 style={{ transform: `translateX(${jerryX}%)` }}
               >
-                {/* Jerry Running Ahead or Getting Squashed */}
+                {/* 3D Jerry Running Ahead or Getting Squashed */}
                 <div className="absolute bottom-2 flex flex-col items-center">
-                  <NaturalJerry
+                  <Realistic3DJerry
                     pose={chasePhase === 'hitting' ? 'squashed' : 'running'}
                     size="md"
                   />
                 </div>
 
-                {/* Tom Following Behind with Mallet Raised */}
+                {/* 3D Tom Following Behind with Mallet Raised */}
                 <div
                   className="absolute bottom-2 transition-all duration-500 ease-out"
-                  style={{ transform: `translateX(${tomX - jerryX - 85}px)` }}
+                  style={{ transform: `translateX(${tomX - jerryX - 80}px)` }}
                 >
-                  <NaturalTom
+                  <Realistic3DTom
                     pose={chasePhase === 'hitting' ? 'swinging_mallet' : 'chasing_with_mallet'}
                     size="md"
                   />
@@ -429,14 +429,14 @@ export const QuizGame: React.FC<QuizGameProps> = ({
           {isMiddleCelebrate && (
             <div className="absolute inset-x-0 top-6 z-30 pointer-events-none flex flex-col items-center justify-center animate-fadeIn">
               <div className="flex items-end justify-center gap-6">
-                <NaturalJerry pose="celebrate" size="lg" showCheese={true} />
+                <Realistic3DJerry pose="celebrate" size="lg" showCheese={true} />
                 <div className="flex flex-col items-center justify-center mb-6">
                   <span className="text-4xl animate-bounce">👑</span>
                   <span className="text-xs font-black text-amber-300 font-mono tracking-wider">
                     PERFECT DUO!
                   </span>
                 </div>
-                <NaturalTom pose="celebrate" size="lg" />
+                <Realistic3DTom pose="celebrate" size="lg" />
               </div>
             </div>
           )}
@@ -449,7 +449,7 @@ export const QuizGame: React.FC<QuizGameProps> = ({
                 <span className="text-lg">🔨</span>
                 <span>Oops! Try Again! Every Mistake Helps You Learn!</span>
               </div>
-              <span className="text-[11px] text-amber-300 font-mono">Slapstick Hit Reaction</span>
+              <span className="text-[11px] text-amber-300 font-mono">3D Mallet Hit</span>
             </div>
           )}
 
@@ -585,7 +585,7 @@ export const QuizGame: React.FC<QuizGameProps> = ({
           )}
         </div>
 
-        {/* RIGHT FLANK: TOM (Normal Resting Position on Right) */}
+        {/* RIGHT FLANK: 3D TOM (Normal Resting Position on Right) */}
         <div
           className={`hidden md:flex flex-col items-center justify-end w-36 xl:w-48 shrink-0 pb-6 select-none transition-all duration-500 ${
             isChaseActive || isMiddleCelebrate ? 'opacity-0 pointer-events-none' : 'opacity-100'
@@ -598,13 +598,13 @@ export const QuizGame: React.FC<QuizGameProps> = ({
               </span>
             )}
 
-            <NaturalTom
+            <Realistic3DTom
               pose={tomPose}
               size="lg"
             />
 
             <span className="text-[11px] font-serif font-bold text-amber-300/80 mt-1">
-              Tom
+              3D Tom
             </span>
           </div>
         </div>

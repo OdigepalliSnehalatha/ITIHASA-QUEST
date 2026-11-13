@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { Question } from '../../types/game';
-import { NaturalJerry, NaturalTom } from '../cartoon/CartoonCharacters';
+import { Realistic3DJerry, Realistic3DTom } from '../cartoon/CartoonCharacters';
 import { Star, Award, RotateCcw, Home, BookOpen, CheckCircle } from 'lucide-react';
 import { soundManager } from '../../audio/soundManager';
 import confetti from 'canvas-confetti';
@@ -51,8 +51,8 @@ export const QuizResults: React.FC<QuizResultsProps> = ({
       {/* SEAMLESS PODIUM CELEBRATION (No separate rectangular box!) */}
       <div className="w-full flex items-end justify-center gap-6 md:gap-14 pt-4 select-none">
         <div className="flex flex-col items-center">
-          <span className="text-xs font-bold text-amber-300 font-serif mb-1">Tom</span>
-          <NaturalTom pose="podium_win" size="lg" />
+          <span className="text-xs font-bold text-amber-300 font-serif mb-1">3D Tom</span>
+          <Realistic3DTom pose="celebrate" size="lg" />
         </div>
 
         {/* Center Podium Medal */}
@@ -64,8 +64,8 @@ export const QuizResults: React.FC<QuizResultsProps> = ({
         </div>
 
         <div className="flex flex-col items-center">
-          <span className="text-xs font-bold text-amber-300 font-serif mb-1">Jerry</span>
-          <NaturalJerry pose="happy_dance" size="lg" showCheese={true} />
+          <span className="text-xs font-bold text-amber-300 font-serif mb-1">3D Jerry</span>
+          <Realistic3DJerry pose="eating_cheese" size="lg" showCheese={true} />
         </div>
       </div>
 
