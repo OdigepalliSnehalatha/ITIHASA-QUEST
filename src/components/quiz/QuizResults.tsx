@@ -1,8 +1,9 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Question } from '../../types/game';
-import { CartoonStage } from '../cartoon/CartoonStage';
+import { NaturalJerry, NaturalTom } from '../cartoon/CartoonCharacters';
 import { Star, Award, RotateCcw, Home, BookOpen, CheckCircle } from 'lucide-react';
 import { soundManager } from '../../audio/soundManager';
+import confetti from 'canvas-confetti';
 
 interface QuizResultsProps {
   score: number;
@@ -29,6 +30,16 @@ export const QuizResults: React.FC<QuizResultsProps> = ({
 }) => {
   const percentage = Math.round((correctCount / totalQuestions) * 100);
 
+  useEffect(() => {
+    // Grand celebration confetti shower on level completion
+    confetti({
+      particleCount: 80,
+      spread: 100,
+      origin: { y: 0.5 },
+      colors: ['#FFD700', '#F59E0B', '#EF4444', '#10B981', '#3B82F6']
+    });
+  }, []);
+
   // Motivational message
   let motivationalMessage = "Every Mistake Helps You Learn!";
   if (percentage >= 90) motivationalMessage = "Amazing! You Are an Indian History & Culture Star!";
@@ -37,8 +48,26 @@ export const QuizResults: React.FC<QuizResultsProps> = ({
 
   return (
     <div className="w-full max-w-4xl mx-auto flex flex-col gap-6 animate-fadeIn pb-12">
-      {/* Cartoon Victory Stage (Rule E) */}
-      <CartoonStage reaction="level_complete" />
+      {/* SEAMLESS PODIUM CELEBRATION (No separate rectangular box!) */}
+      <div className="w-full flex items-end justify-center gap-6 md:gap-14 pt-4 select-none">
+        <div className="flex flex-col items-center">
+          <span className="text-xs font-bold text-amber-300 font-serif mb-1">Tom</span>
+          <NaturalTom pose="podium_win" size="lg" />
+        </div>
+
+        {/* Center Podium Medal */}
+        <div className="flex flex-col items-center justify-center mb-6">
+          <span className="text-4xl animate-bounce">👑</span>
+          <span className="text-xs font-black tracking-widest text-gold-gradient uppercase mt-1">
+            VICTORIOUS QUEST
+          </span>
+        </div>
+
+        <div className="flex flex-col items-center">
+          <span className="text-xs font-bold text-amber-300 font-serif mb-1">Jerry</span>
+          <NaturalJerry pose="happy_dance" size="lg" showCheese={true} />
+        </div>
+      </div>
 
       {/* Main Results Card */}
       <div className="gold-card p-6 md:p-8 text-center flex flex-col items-center">

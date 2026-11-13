@@ -10,8 +10,7 @@ import {
 import { soundManager } from './audio/soundManager';
 
 // Components
-import { TomCat, JerryMouse } from './components/cartoon/CartoonCharacters';
-import { CartoonStage } from './components/cartoon/CartoonStage';
+import { NaturalTom, NaturalJerry } from './components/cartoon/CartoonCharacters';
 import { WorldViewer3D } from './components/3d/WorldViewer3D';
 import { QuizGame } from './components/quiz/QuizGame';
 import { QuizResults } from './components/quiz/QuizResults';
@@ -264,7 +263,7 @@ export const App: React.FC = () => {
               soundManager.setMusicEnabled(val);
               updateStats({ enableMusic: val });
             }}
-            title={stats.enableMusic ? 'Mute Music' : 'Play Indian Music'}
+            title={stats.enableMusic ? 'Mute Adventure Music' : 'Play Adventure Music'}
             className="p-2 rounded-xl bg-slate-900 border border-amber-500/30 text-amber-300 hover:text-amber-100 transition"
           >
             <Music className={`w-4 h-4 ${stats.enableMusic ? 'text-amber-400' : 'text-slate-600'}`} />
@@ -276,7 +275,7 @@ export const App: React.FC = () => {
               soundManager.setSoundEnabled(val);
               updateStats({ enableSound: val });
             }}
-            title={stats.enableSound ? 'Mute SFX' : 'Enable SFX'}
+            title={stats.enableSound ? 'Mute Cartoon SFX' : 'Enable Cartoon SFX'}
             className="p-2 rounded-xl bg-slate-900 border border-amber-500/30 text-amber-300 hover:text-amber-100 transition"
           >
             {stats.enableSound ? <Volume2 className="w-4 h-4 text-amber-400" /> : <VolumeX className="w-4 h-4 text-slate-600" />}
@@ -312,9 +311,23 @@ export const App: React.FC = () => {
               </p>
             </div>
 
-            {/* Permanent Cartoon Characters Stage Preview */}
-            <div className="w-full max-w-xl">
-              <CartoonStage reaction="idle" />
+            {/* Seamless Natural Tom & Jerry Presentation (No separate boxes or cards!) */}
+            <div className="w-full max-w-lg flex items-end justify-center gap-8 md:gap-16 py-4 select-none">
+              <div className="flex flex-col items-center">
+                <span className="text-xs font-serif text-amber-300/80 mb-1 font-bold">Tom • The Scholar</span>
+                <NaturalTom pose="idle" size="lg" />
+              </div>
+
+              <div className="flex flex-col items-center justify-center pb-8 text-center">
+                <div className="text-3xl mb-1 animate-bounce">📜</div>
+                <span className="text-xs font-serif font-bold text-amber-300 tracking-wider uppercase">Vedic Wisdom</span>
+                <span className="text-[11px] text-amber-200/60 italic">& Adventure</span>
+              </div>
+
+              <div className="flex flex-col items-center">
+                <span className="text-xs font-serif text-amber-300/80 mb-1 font-bold">Jerry • The Brave</span>
+                <NaturalJerry pose="happy_dance" size="lg" showCheese={true} />
+              </div>
             </div>
 
             {/* Adventure Intro Description */}
@@ -342,19 +355,19 @@ export const App: React.FC = () => {
         {/* 2. MAIN MENU SCREEN */}
         {screen === 'menu' && (
           <div className="w-full max-w-5xl flex flex-col gap-8 animate-fadeIn pb-8">
-            {/* Cartoon Companions Welcome Bar */}
+            {/* Seamless Companions Greeting Bar (Clean & integrated) */}
             <div className="gold-card p-6 flex flex-col md:flex-row items-center justify-between gap-6">
               <div className="flex items-center gap-6">
                 <div className="flex items-center gap-2">
-                  <TomCat pose="idle" size="sm" />
-                  <JerryMouse pose="happy_dance" size="sm" showCheese={true} />
+                  <NaturalJerry pose="happy_dance" size="sm" showCheese={true} />
+                  <NaturalTom pose="idle" size="sm" />
                 </div>
                 <div>
                   <h2 className="font-serif text-xl md:text-2xl font-bold text-amber-100">
                     Welcome, Explorer!
                   </h2>
                   <p className="text-xs md:text-sm text-amber-200/80 mt-1 max-w-md">
-                    Tom and Jerry are ready to test your knowledge of Indian history, scriptures, and heritage!
+                    Tom and Jerry are by your side to explore Indian history, scriptures, and cultural heritage!
                   </p>
                 </div>
               </div>
@@ -527,7 +540,7 @@ export const App: React.FC = () => {
           />
         )}
 
-        {/* 5. QUIZ GAMEPLAY SCREEN */}
+        {/* 5. QUIZ GAMEPLAY SCREEN (With Natural Tom & Jerry Integrated Flanks!) */}
         {screen === 'quiz' && (
           <QuizGame
             questions={activeQuestions}
@@ -598,7 +611,7 @@ export const App: React.FC = () => {
           <span>Indian Heritage & Wisdom</span>
         </div>
         <div>
-          <span>Starring Tom & Jerry with 6 Cartoon Animation Reactions</span>
+          <span>Starring Tom & Jerry with Natural In-Screen Cartoon Animations</span>
         </div>
       </footer>
     </div>
