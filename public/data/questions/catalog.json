@@ -1,0 +1,60 @@
+{
+  "totalQuestions": 6810,
+  "categories": {
+    "ancient_history": {
+      "file": "ancient_history.json",
+      "count": 615,
+      "category": "ancient_history"
+    },
+    "constitution_gk": {
+      "file": "constitution_gk.json",
+      "count": 615,
+      "category": "constitution_gk"
+    },
+    "culture_heritage": {
+      "file": "culture_heritage.json",
+      "count": 615,
+      "category": "culture_heritage"
+    },
+    "freedom_fighters": {
+      "file": "freedom_fighters.json",
+      "count": 615,
+      "category": "freedom_fighters"
+    },
+    "mahabharata": {
+      "file": "mahabharata.json",
+      "count": 620,
+      "category": "mahabharata"
+    },
+    "medieval_history": {
+      "file": "medieval_history.json",
+      "count": 615,
+      "category": "medieval_history"
+    },
+    "modern_history": {
+      "file": "modern_history.json",
+      "count": 615,
+      "category": "modern_history"
+    },
+    "ramayana": {
+      "file": "ramayana.json",
+      "count": 655,
+      "category": "ramayana"
+    },
+    "sacred_literature": {
+      "file": "sacred_literature.json",
+      "count": 615,
+      "category": "sacred_literature"
+    },
+    "science_math": {
+      "file": "science_math.json",
+      "count": 615,
+      "category": "science_math"
+    },
+    "world_history": {
+      "file": "world_history.json",
+      "count": 615,
+      "category": "world_history"
+    }
+  }
+}

@@ -4,6 +4,7 @@ import { DedicatedBottomStage } from '../cartoon/CartoonCharacters';
 import { CategoryThemeBackground } from './CategoryThemeBackground';
 import { resolveCategoryTheme } from '../../data/categoryThemes';
 import { soundManager } from '../../audio/soundManager';
+import { questionHistoryService } from '../../services/questionHistoryService';
 import { HelpCircle, ChevronRight, Award, Sparkles } from 'lucide-react';
 import confetti from 'canvas-confetti';
 
@@ -64,6 +65,12 @@ export const QuizGame: React.FC<QuizGameProps> = ({
     return () => clearAllTimers();
   }, []);
 
+  useEffect(() => {
+    if (currentQ) {
+      questionHistoryService.markQuestionShown(currentQ);
+    }
+  }, [currentQ]);
+
   if (!currentQ) {
     return (
       <div className="text-center py-12 gold-card p-8 max-w-lg mx-auto mt-20">
@@ -92,6 +99,7 @@ export const QuizGame: React.FC<QuizGameProps> = ({
 
     const correct = option.trim().toLowerCase() === String(currentQ.correctAnswer).trim().toLowerCase();
     setIsCorrect(correct);
+    questionHistoryService.recordAnswerAttempt(currentQ.id, correct, option);
 
     if (correct) {
       // ===== CORRECT ANSWER SCENARIO =====

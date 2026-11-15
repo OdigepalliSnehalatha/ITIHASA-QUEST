@@ -7,6 +7,11 @@ import { historicalLiteratureQuestions } from './historicalLiteratureQuestions';
 import { cultureHeritageQuestions } from './cultureHeritageQuestions';
 import { scienceMathQuestions } from './scienceMathQuestions';
 import { generalKnowledgeQuestions } from './generalKnowledgeQuestions';
+import { questionHistoryService, CategoryCompletionStats } from '../../services/questionHistoryService';
+import { loadCategoryQuestions, getCachedQuestions, ACTUAL_CATEGORY_COUNTS } from './bankLoader';
+
+export { questionHistoryService, ACTUAL_CATEGORY_COUNTS };
+export type { CategoryCompletionStats };
 
 const BASE_QUESTIONS: Question[] = [
   ...historyQuestions,
@@ -42,9 +47,11 @@ export function saveCustomQuestions(questions: Question[]) {
 
 export function getAllQuestions(): Question[] {
   const custom = getCustomQuestions();
+  const cached = getCachedQuestions();
   // Filter out any duplicates by ID
   const map = new Map<string, Question>();
   BASE_QUESTIONS.forEach(q => map.set(q.id, q));
+  cached.forEach(q => map.set(q.id, q));
   custom.forEach(q => map.set(q.id, q));
   return Array.from(map.values());
 }
@@ -87,6 +94,13 @@ export function getQuestionsByFilter(options: {
   return list;
 }
 
+export interface QuizQuestionsResult {
+  questions: Question[];
+  isExhausted: boolean;
+  unseenCount: number;
+  totalAvailable: number;
+}
+
 export function getRandomQuizQuestions(options: {
   count?: number;
   category?: CategoryId | 'all';
@@ -101,20 +115,70 @@ export function getRandomQuizQuestions(options: {
 
   if (options.excludeIds && options.excludeIds.length > 0) {
     const excludeSet = new Set(options.excludeIds);
-    const filteredPool = pool.filter(q => !excludeSet.has(q.id));
-    if (filteredPool.length >= count) {
-      pool = filteredPool;
+    pool = pool.filter(q => !excludeSet.has(q.id));
+  }
+
+  // Pass through permanent no-repeat filter
+  const result = questionHistoryService.selectUnseenQuestions(pool, count);
+  return result.selected;
+}
+
+export async function getUnseenQuizQuestionsAsync(options: {
+  count?: number;
+  category?: string;
+  difficulty?: Difficulty | 'all';
+}): Promise<QuizQuestionsResult> {
+  const count = options.count || 10;
+  const categoryKey = options.category || 'all';
+
+  // 1. Ensure category questions are loaded from public/data/questions/*.json
+  let pool: Question[] = [];
+  if (categoryKey !== 'all') {
+    pool = await loadCategoryQuestions(categoryKey);
+  } else {
+    // Load all category questions
+    const allCategories = [
+      'ramayana',
+      'mahabharata',
+      'ancient_history',
+      'medieval_history',
+      'modern_history',
+      'freedom_fighters',
+      'culture_heritage',
+      'science_math',
+      'sacred_literature',
+      'world_history',
+      'general_knowledge'
+    ];
+    for (const cat of allCategories) {
+      await loadCategoryQuestions(cat);
+    }
+    pool = getAllQuestions();
+  }
+
+  // 2. If pool is still empty (e.g. offline/fallback), use base questions
+  if (pool.length === 0) {
+    pool = getQuestionsByCategory(categoryKey as CategoryId);
+  }
+
+  // 3. Filter by difficulty if specified
+  if (options.difficulty && options.difficulty !== 'all') {
+    const diff = options.difficulty;
+    const diffPool = pool.filter(q => q.difficulty === diff);
+    if (diffPool.length >= count) {
+      pool = diffPool;
     }
   }
 
-  // Fisher-Yates shuffle
-  const shuffled = [...pool];
-  for (let i = shuffled.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
-  }
+  // 4. Filter through permanent no-repeat service
+  const selection = questionHistoryService.selectUnseenQuestions(pool, count);
 
-  return shuffled.slice(0, Math.min(count, shuffled.length));
+  return {
+    questions: selection.selected,
+    isExhausted: selection.isExhausted,
+    unseenCount: selection.unseenCount,
+    totalAvailable: selection.totalAvailable
+  };
 }
 
 export function addCustomQuestion(newQ: Omit<Question, 'id'> & { id?: string }): { success: boolean; message: string; question?: Question } {

@@ -5,8 +5,10 @@ import {
   getAllQuestions,
   getRandomQuizQuestions,
   getQuestionsByCategory,
+  getUnseenQuizQuestionsAsync,
   CATEGORY_INFO
 } from './data/questions';
+import { questionHistoryService } from './services/questionHistoryService';
 import { soundManager } from './audio/soundManager';
 
 // Components
@@ -94,6 +96,12 @@ export const App: React.FC = () => {
   // Settings Modal State
   const [showSettings, setShowSettings] = useState<boolean>(false);
 
+  // Category Exhaustion / Completion Modal State
+  const [completedCategoryModal, setCompletedCategoryModal] = useState<{
+    categoryKey: string;
+    totalAvailable: number;
+  } | null>(null);
+
   // Player Stats with localStorage persistence
   const [stats, setStats] = useState<PlayerStats>(() => {
     try {
@@ -124,25 +132,47 @@ export const App: React.FC = () => {
   };
 
   // --- Quiz Launch Handlers ---
-  const handleStartQuickQuiz = (category: CategoryId | 'all' = 'all', difficulty: Difficulty | 'all' = 'all', count: number = 10) => {
+  const handleStartQuickQuiz = async (
+    category: string = 'all',
+    difficulty: Difficulty | 'all' = 'all',
+    count: number = 10
+  ) => {
     soundManager.playClick();
-    const qs = getRandomQuizQuestions({ count, category, difficulty });
-    setActiveQuestions(qs);
+    const result = await getUnseenQuizQuestionsAsync({ category, difficulty, count });
+
+    if (result.isExhausted || result.questions.length === 0) {
+      setCompletedCategoryModal({
+        categoryKey: category,
+        totalAvailable: result.totalAvailable
+      });
+      return;
+    }
+
+    setActiveQuestions(result.questions);
     setActiveWorld(null);
     setActiveLevel(null);
     setScreen('quiz');
   };
 
-  const handleStartLevelQuiz = (level: LevelData) => {
+  const handleStartLevelQuiz = async (level: LevelData) => {
     soundManager.playClick();
     setActiveLevel(level);
     const cat = activeWorld?.categoryMatch || 'indian_history';
-    const qs = getRandomQuizQuestions({
-      count: level.questionCount,
+    const result = await getUnseenQuizQuestionsAsync({
       category: cat,
-      difficulty: level.difficulty
+      difficulty: level.difficulty,
+      count: level.questionCount
     });
-    setActiveQuestions(qs);
+
+    if (result.isExhausted || result.questions.length === 0) {
+      setCompletedCategoryModal({
+        categoryKey: cat,
+        totalAvailable: result.totalAvailable
+      });
+      return;
+    }
+
+    setActiveQuestions(result.questions);
     setScreen('quiz');
   };
 
@@ -215,6 +245,58 @@ export const App: React.FC = () => {
           onResetProgress={handleResetProgress}
           onClose={() => setShowSettings(false)}
         />
+      )}
+
+      {/* Category Exhaustion / Completion Modal */}
+      {completedCategoryModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fadeIn">
+          <div className="gold-card p-6 md:p-8 max-w-lg w-full text-center relative border-amber-400/80 shadow-[0_0_50px_rgba(245,158,11,0.3)]">
+            <div className="w-16 h-16 rounded-full bg-amber-500/20 border-2 border-amber-400 mx-auto flex items-center justify-center text-4xl mb-4 animate-bounce">
+              👑
+            </div>
+            <h3 className="font-serif text-2xl md:text-3xl font-black text-gold-gradient mb-2">
+              Category Fully Mastered!
+            </h3>
+            <p className="text-sm text-amber-200/90 leading-relaxed mb-6">
+              Congratulations! You have completed all <strong>{completedCategoryModal.totalAvailable} validated questions</strong> in this category with our permanent no-repeat system.
+            </p>
+
+            <div className="grid grid-cols-2 gap-3 mb-6 bg-black/40 p-4 rounded-xl border border-amber-500/20">
+              <div className="flex flex-col items-center">
+                <span className="text-xs text-amber-300/70 font-bold uppercase">Questions Mastered</span>
+                <span className="font-mono text-xl font-bold text-amber-300">{completedCategoryModal.totalAvailable}</span>
+              </div>
+              <div className="flex flex-col items-center">
+                <span className="text-xs text-amber-300/70 font-bold uppercase">Repeat Prevention</span>
+                <span className="font-mono text-xl font-bold text-emerald-400">100% Active</span>
+              </div>
+            </div>
+
+            <div className="flex flex-col sm:flex-row gap-3">
+              <button
+                onClick={() => {
+                  setCompletedCategoryModal(null);
+                  setScreen('topic_select');
+                }}
+                className="flex-1 btn-royal-gold py-3 rounded-xl font-bold text-sm shadow-md"
+              >
+                Explore Other Topics
+              </button>
+              <button
+                onClick={() => {
+                  questionHistoryService.resetCategoryHistory(completedCategoryModal.categoryKey);
+                  soundManager.playClick();
+                  const cat = completedCategoryModal.categoryKey;
+                  setCompletedCategoryModal(null);
+                  handleStartQuickQuiz(cat);
+                }}
+                className="flex-1 px-4 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-amber-500/30 text-amber-300 font-serif font-bold text-sm transition"
+              >
+                Reset & Replay Topic
+              </button>
+            </div>
+          </div>
+        </div>
       )}
 
       {/* --- TOP GLOBAL NAVIGATION BAR --- */}

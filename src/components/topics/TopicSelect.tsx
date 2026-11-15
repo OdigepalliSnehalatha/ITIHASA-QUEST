@@ -1,18 +1,18 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { CategoryId, Difficulty } from '../../types/game';
-import { getQuestionsByCategory, getAllQuestions } from '../../data/questions';
+import { questionHistoryService, ACTUAL_CATEGORY_COUNTS } from '../../data/questions';
 import { soundManager } from '../../audio/soundManager';
-import { Sparkles, Play, Award, ChevronRight, BookOpen, Compass } from 'lucide-react';
+import { Sparkles, Play, ChevronRight, RotateCcw, CheckCircle2 } from 'lucide-react';
 
 interface TopicOption {
-  id: CategoryId | 'freedom_fighters' | 'medieval_history' | 'all';
-  categoryKey: CategoryId;
-  subCategoryFilter?: string;
+  id: string;
+  categoryKey: string;
   name: string;
   description: string;
   illustrationEmoji: string;
   accentGradient: string;
   borderColor: string;
+  count: number;
 }
 
 const TOPIC_LIST: TopicOption[] = [
@@ -20,122 +20,152 @@ const TOPIC_LIST: TopicOption[] = [
     id: 'ramayana',
     categoryKey: 'ramayana',
     name: 'Ramayana',
-    description: 'The sacred epic of Dharma, Sri Rama, Sita, Hanuman & the bridge to Lanka.',
+    description: 'Valmiki Ramayana, Sri Rama, Sita, Lakshmana, Hanuman, Lanka & Rama Setu.',
     illustrationEmoji: '🏹',
     accentGradient: 'from-amber-600/30 via-orange-600/20 to-amber-950/40',
-    borderColor: 'border-amber-500/40'
+    borderColor: 'border-amber-500/40',
+    count: ACTUAL_CATEGORY_COUNTS.ramayana || 655
   },
   {
     id: 'mahabharata',
     categoryKey: 'mahabharata',
     name: 'Mahabharata',
-    description: 'The epic of Kurukshetra, Sri Krishna, Arjuna, Pandavas & the Bhagavad Gita.',
+    description: 'Kurukshetra, Sri Krishna, Arjuna, Pandavas, Kauravas & the Bhagavad Gita.',
     illustrationEmoji: '🦚',
     accentGradient: 'from-indigo-600/30 via-blue-600/20 to-amber-950/40',
-    borderColor: 'border-indigo-500/40'
+    borderColor: 'border-indigo-500/40',
+    count: ACTUAL_CATEGORY_COUNTS.mahabharata || 620
   },
   {
-    id: 'indian_history',
-    categoryKey: 'indian_history',
-    subCategoryFilter: 'Ancient India',
+    id: 'ancient_history',
+    categoryKey: 'ancient_history',
     name: 'Ancient Indian History',
-    description: 'Indus Valley Civilization, Vedic era, Mauryan Empire, Ashoka & Guptas.',
+    description: 'Indus Valley Civilization, Vedic era, Mauryas, Ashoka the Great & Gupta Golden Age.',
     illustrationEmoji: '🐂',
     accentGradient: 'from-amber-700/30 via-stone-700/20 to-stone-950/40',
-    borderColor: 'border-amber-600/40'
+    borderColor: 'border-amber-600/40',
+    count: ACTUAL_CATEGORY_COUNTS.ancient_history || 615
   },
   {
     id: 'medieval_history',
-    categoryKey: 'indian_history',
-    subCategoryFilter: 'Maratha Empire',
+    categoryKey: 'medieval_history',
     name: 'Medieval Indian History',
-    description: 'Grand Rajput forts, Vijayanagara architecture, Cholas & Maratha Swarajya.',
+    description: 'Chola Navy, Vijayanagara Empire, Rajput valour, Forts & Chhatrapati Shivaji Maharaj.',
     illustrationEmoji: '🏰',
     accentGradient: 'from-orange-600/30 via-red-700/20 to-stone-950/40',
-    borderColor: 'border-orange-500/40'
+    borderColor: 'border-orange-500/40',
+    count: ACTUAL_CATEGORY_COUNTS.medieval_history || 615
+  },
+  {
+    id: 'modern_history',
+    categoryKey: 'modern_history',
+    name: 'Modern Indian History',
+    description: 'British Raj, 1857 First War of Independence, Social Reformers & Dawn of Freedom.',
+    illustrationEmoji: '📜',
+    accentGradient: 'from-sky-700/30 via-stone-700/20 to-stone-950/40',
+    borderColor: 'border-sky-600/40',
+    count: ACTUAL_CATEGORY_COUNTS.modern_history || 615
   },
   {
     id: 'freedom_fighters',
-    categoryKey: 'indian_history',
-    subCategoryFilter: 'Freedom Struggle',
-    name: 'Modern History & Freedom Fighters',
-    description: 'Mahatma Gandhi, Bhagat Singh, Netaji Bose, Rani Lakshmibai & Patel.',
+    categoryKey: 'freedom_fighters',
+    name: 'Indian Freedom Fighters',
+    description: 'Mahatma Gandhi, Bhagat Singh, Netaji Subhas Chandra Bose, Rani Lakshmibai & Patel.',
     illustrationEmoji: '🚩',
     accentGradient: 'from-emerald-600/30 via-amber-600/20 to-stone-950/40',
-    borderColor: 'border-emerald-500/40'
+    borderColor: 'border-emerald-500/40',
+    count: ACTUAL_CATEGORY_COUNTS.freedom_fighters || 615
   },
   {
     id: 'culture_heritage',
     categoryKey: 'culture_heritage',
     name: 'Indian Culture & Heritage',
-    description: 'Classical dances, ragas, temple gopurams, rangoli, festivals & traditions.',
+    description: 'Classical dances, ragas, temple gopurams, rangoli, festivals, silk & traditions.',
     illustrationEmoji: '🪔',
     accentGradient: 'from-teal-600/30 via-emerald-600/20 to-amber-950/40',
-    borderColor: 'border-teal-500/40'
+    borderColor: 'border-teal-500/40',
+    count: ACTUAL_CATEGORY_COUNTS.culture_heritage || 615
   },
   {
     id: 'science_math',
     categoryKey: 'science_math',
     name: 'Indian Science & Mathematics',
-    description: 'Aryabhata, discovery of Zero, Sushruta surgery, astronomy & space exploration.',
+    description: 'Aryabhata, discovery of Zero, Sushruta surgical marvels, Brahmagupta & Ramanujan.',
     illustrationEmoji: '🌐',
     accentGradient: 'from-cyan-600/30 via-blue-600/20 to-slate-950/40',
-    borderColor: 'border-cyan-500/40'
+    borderColor: 'border-cyan-500/40',
+    count: ACTUAL_CATEGORY_COUNTS.science_math || 615
   },
   {
     id: 'sacred_literature',
     categoryKey: 'sacred_literature',
     name: 'Sacred Books & Literature',
-    description: 'The Four Vedas, Upanishads, Puranas, Kalidasa classics & ancient libraries.',
-    illustrationEmoji: '📜',
+    description: 'The Four Vedas, Upanishads, 18 Puranas, Kalidasa classics & Nalanda Library.',
+    illustrationEmoji: '📖',
     accentGradient: 'from-rose-600/30 via-stone-700/20 to-amber-950/40',
-    borderColor: 'border-rose-500/40'
+    borderColor: 'border-rose-500/40',
+    count: ACTUAL_CATEGORY_COUNTS.sacred_literature || 615
   },
   {
-    id: 'historical_literature',
-    categoryKey: 'historical_literature',
-    name: 'Historical Literature & Chronicles',
-    description: 'Arthashastra, Rajatarangini, court chronicles, fables & historical biographies.',
-    illustrationEmoji: '📖',
+    id: 'world_history',
+    categoryKey: 'world_history',
+    name: 'World History',
+    description: 'Ancient Mesopotamia, Egypt, Greece, Rome, Silk Road & global historical milestones.',
+    illustrationEmoji: '🏛️',
     accentGradient: 'from-purple-600/30 via-indigo-600/20 to-amber-950/40',
-    borderColor: 'border-purple-500/40'
+    borderColor: 'border-purple-500/40',
+    count: ACTUAL_CATEGORY_COUNTS.world_history || 615
   },
   {
     id: 'general_knowledge',
     categoryKey: 'general_knowledge',
     name: 'Constitution & General Knowledge',
-    description: 'Indian Constitution, Parliament, national symbols, geography & world heritage.',
+    description: 'Indian Constitution, Dr. B.R. Ambedkar, Parliament, national symbols & geography.',
     illustrationEmoji: '🦁',
     accentGradient: 'from-blue-600/30 via-indigo-600/20 to-amber-950/40',
-    borderColor: 'border-blue-500/40'
+    borderColor: 'border-blue-500/40',
+    count: ACTUAL_CATEGORY_COUNTS.general_knowledge || 615
   }
 ];
 
 interface TopicSelectProps {
-  onStartQuiz: (categoryId: CategoryId | 'all', difficulty: Difficulty | 'all', count?: number) => void;
+  onStartQuiz: (categoryId: string, difficulty: Difficulty | 'all', count?: number) => void;
   onBack: () => void;
 }
 
 export const TopicSelect: React.FC<TopicSelectProps> = ({ onStartQuiz, onBack }) => {
   const [selectedDifficulty, setSelectedDifficulty] = useState<Difficulty | 'all'>('all');
   const [questionCount, setQuestionCount] = useState<number>(10);
+  const [refreshKey, setRefreshKey] = useState(0);
 
-  const totalQuestions = getAllQuestions().length;
+  const totalBankQuestions = 6810; // Exact count across 11 category files
+
+  const handleResetTopicHistory = (e: React.MouseEvent, topicKey: string, topicName: string) => {
+    e.stopPropagation();
+    const confirmed = window.confirm(
+      `Reset question history for "${topicName}"?\n\nAll answered questions in this category will become available to play again.`
+    );
+    if (confirmed) {
+      questionHistoryService.resetCategoryHistory(topicKey);
+      soundManager.playClick();
+      setRefreshKey(prev => prev + 1);
+    }
+  };
 
   return (
-    <div className="w-full max-w-5xl mx-auto flex flex-col gap-6 animate-fadeIn pb-10">
+    <div className="w-full max-w-6xl mx-auto flex flex-col gap-6 animate-fadeIn pb-10">
       {/* Header Banner */}
       <div className="gold-card p-6 flex flex-col md:flex-row items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2 text-xs font-bold text-amber-400 uppercase tracking-widest mb-1">
             <Sparkles className="w-4 h-4 text-amber-300" />
-            <span>Select a Topic & Play Immediately</span>
+            <span>Permanent No-Repeat Question Bank</span>
           </div>
           <h2 className="font-serif text-2xl md:text-3xl font-black text-gold-gradient">
-            Explore All Categories
+            Explore All 11 Major Categories
           </h2>
           <p className="text-xs md:text-sm text-amber-200/80 mt-1">
-            Built-in question bank with <strong>{totalQuestions}+ validated questions</strong>. No manual upload needed!
+            Over <strong>{totalBankQuestions.toLocaleString()} unique & validated questions</strong> (500+ in every category). Questions never repeat!
           </p>
         </div>
 
@@ -176,7 +206,7 @@ export const TopicSelect: React.FC<TopicSelectProps> = ({ onStartQuiz, onBack })
             className="btn-royal-gold px-5 py-2 rounded-xl text-xs font-bold flex items-center gap-2 mt-4 shadow-lg"
           >
             <Play className="w-4 h-4 fill-current" />
-            <span>Grand Mix (All Topics)</span>
+            <span>Grand Mix (All 11 Topics)</span>
           </button>
         </div>
       </div>
@@ -184,11 +214,14 @@ export const TopicSelect: React.FC<TopicSelectProps> = ({ onStartQuiz, onBack })
       {/* Grid of Attractive Topic Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {TOPIC_LIST.map(topic => {
-          const count = getQuestionsByCategory(topic.categoryKey).length;
+          const seenIds = questionHistoryService.getSeenQuestionIds(topic.categoryKey);
+          const seenCount = seenIds.size;
+          const unseenCount = Math.max(0, topic.count - seenCount);
+          const isCompleted = unseenCount === 0;
 
           return (
             <div
-              key={topic.id}
+              key={topic.id + '_' + refreshKey}
               onClick={() => {
                 soundManager.playClick();
                 onStartQuiz(topic.categoryKey, selectedDifficulty, questionCount);
@@ -201,22 +234,48 @@ export const TopicSelect: React.FC<TopicSelectProps> = ({ onStartQuiz, onBack })
                   <div className="w-12 h-12 rounded-2xl bg-black/40 border border-amber-400/30 flex items-center justify-center text-3xl shadow-lg group-hover:scale-110 transition">
                     {topic.illustrationEmoji}
                   </div>
-                  <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-black/50 border border-amber-500/30 text-amber-300">
-                    {count}+ Questions
-                  </span>
+                  <div className="flex flex-col items-end gap-1">
+                    <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-black/60 border border-amber-500/30 text-amber-300">
+                      {topic.count} Questions
+                    </span>
+                    {seenCount > 0 && (
+                      <span className="text-[9px] font-bold text-amber-200/80">
+                        {unseenCount} unseen left
+                      </span>
+                    )}
+                  </div>
                 </div>
 
-                <h3 className="font-serif text-base font-bold text-amber-100 group-hover:text-amber-300 transition mb-1">
-                  {topic.name}
-                </h3>
+                <div className="flex items-center gap-2 mb-1">
+                  <h3 className="font-serif text-base font-bold text-amber-100 group-hover:text-amber-300 transition">
+                    {topic.name}
+                  </h3>
+                  {isCompleted && (
+                    <span title="All questions completed!">
+                      <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                    </span>
+                  )}
+                </div>
+
                 <p className="text-xs text-amber-200/75 leading-relaxed">
                   {topic.description}
                 </p>
               </div>
 
               <div className="flex items-center justify-between pt-3 mt-3 border-t border-amber-500/20 text-xs text-amber-400 font-bold group-hover:text-amber-200 transition">
-                <span>Play Topic Quiz</span>
-                <ChevronRight className="w-4 h-4 group-hover:translate-x-1 transition" />
+                <span>{isCompleted ? 'Category Completed!' : 'Play Topic Quiz'}</span>
+                <div className="flex items-center gap-2">
+                  {seenCount > 0 && (
+                    <button
+                      onClick={(e) => handleResetTopicHistory(e, topic.categoryKey, topic.name)}
+                      title="Reset history for this category"
+                      className="p-1 rounded-lg bg-black/40 hover:bg-black/70 text-amber-300/70 hover:text-amber-300 transition"
+                    >
+                      <RotateCcw className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                  <ChevronRight className="w-4 h-4 group-hover:translate-x-1 transition" />
+                </div>
               </div>
             </div>
           );
