@@ -18,6 +18,7 @@ import { ExploreQuestions } from './components/explore/ExploreQuestions';
 import { AdminQuestionManager } from './components/admin/AdminQuestionManager';
 import { WorldSelect } from './components/worlds/WorldSelect';
 import { LevelSelect } from './components/levels/LevelSelect';
+import { TopicSelect } from './components/topics/TopicSelect';
 import { ProgressDashboard } from './components/dashboard/ProgressDashboard';
 import { SettingsModal } from './components/settings/SettingsModal';
 
@@ -72,8 +73,8 @@ const DEFAULT_STATS: PlayerStats = {
 };
 
 export const App: React.FC = () => {
-  // Screen Router: 'welcome' | 'menu' | 'world_select' | 'level_select' | 'quiz' | 'results' | 'explore' | 'admin' | 'dashboard'
-  const [screen, setScreen] = useState<'welcome' | 'menu' | 'world_select' | 'level_select' | 'quiz' | 'results' | 'explore' | 'admin' | 'dashboard'>('welcome');
+  // Screen Router: 'welcome' | 'menu' | 'world_select' | 'level_select' | 'topic_select' | 'quiz' | 'results' | 'explore' | 'admin' | 'dashboard'
+  const [screen, setScreen] = useState<'welcome' | 'menu' | 'world_select' | 'level_select' | 'topic_select' | 'quiz' | 'results' | 'explore' | 'admin' | 'dashboard'>('welcome');
 
   // Active Quiz State
   const [activeQuestions, setActiveQuestions] = useState<Question[]>([]);
@@ -123,9 +124,9 @@ export const App: React.FC = () => {
   };
 
   // --- Quiz Launch Handlers ---
-  const handleStartQuickQuiz = (category: CategoryId | 'all' = 'all', difficulty: Difficulty | 'all' = 'all') => {
+  const handleStartQuickQuiz = (category: CategoryId | 'all' = 'all', difficulty: Difficulty | 'all' = 'all', count: number = 10) => {
     soundManager.playClick();
-    const qs = getRandomQuizQuestions({ count: 10, category, difficulty });
+    const qs = getRandomQuizQuestions({ count, category, difficulty });
     setActiveQuestions(qs);
     setActiveWorld(null);
     setActiveLevel(null);
@@ -448,24 +449,24 @@ export const App: React.FC = () => {
                 </div>
               </div>
 
-              {/* Card 4: Expandable Question Bank Manager */}
+              {/* Card 4: Choose a Topic */}
               <div
-                onClick={() => { soundManager.playClick(); setScreen('admin'); }}
+                onClick={() => { soundManager.playClick(); setScreen('topic_select'); }}
                 className="gold-card p-6 cursor-pointer hover:border-amber-400/80 hover:scale-[1.02] transition-all duration-300 flex flex-col justify-between"
               >
                 <div>
-                  <div className="w-12 h-12 rounded-2xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-2xl mb-4">
-                    🛠️
+                  <div className="w-12 h-12 rounded-2xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-2xl mb-4">
+                    🪔
                   </div>
                   <h3 className="font-serif text-lg font-bold text-amber-100 mb-1">
-                    Question Bank Manager
+                    Choose a Topic
                   </h3>
                   <p className="text-xs text-amber-200/70 leading-relaxed mb-4">
-                    Add new questions with references and explanations. Import or export JSON collections without rebuilding the app.
+                    Play directly from 10 rich categories: Ramayana, Mahabharata, History, Culture, Science, Literature, Constitution & World History.
                   </p>
                 </div>
-                <div className="flex items-center justify-between pt-3 border-t border-amber-500/10 text-xs text-emerald-400 font-bold">
-                  <span>Expand Live Database</span>
+                <div className="flex items-center justify-between pt-3 border-t border-amber-500/10 text-xs text-amber-400 font-bold">
+                  <span>10 Topic Categories</span>
                   <ChevronRight className="w-4 h-4" />
                 </div>
               </div>
@@ -536,6 +537,14 @@ export const App: React.FC = () => {
             playerStats={stats}
             onSelectLevel={handleStartLevelQuiz}
             onBack={() => setScreen('world_select')}
+          />
+        )}
+
+        {/* 4.5. TOPIC SELECTION SCREEN */}
+        {screen === 'topic_select' && (
+          <TopicSelect
+            onStartQuiz={handleStartQuickQuiz}
+            onBack={() => setScreen('menu')}
           />
         )}
 

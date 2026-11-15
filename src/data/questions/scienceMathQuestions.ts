@@ -141,4 +141,44 @@ export const scienceMathQuestions: Question[] = [
     points: 200,
     hint: 'Subatomic particles are divided into Fermions and ...'
   }
+,
+  {
+    id: 'sci_11',
+    category: 'science_math',
+    subCategory: 'Ancient Astronomy & Mathematics',
+    format: 'mcq',
+    difficulty: 'Medium',
+    question: "Which 5th-century Indian astronomer first stated that the Earth rotates on its own axis and that the Moon shines by reflected sunlight?",
+    options: ["Aryabhata", "Varahamihira", "Brahmagupta", "Bhaskara I"],
+    correctAnswer: "Aryabhata",
+    explanation: "In his seminal work 'Aryabhatiya' (499 CE), Aryabhata correctly explained diurnal planetary rotation, lunar eclipse mechanics, and calculated Pi to 4 decimal places (3.1416).",
+    sourceReference: "Aryabhatiya, Golapada",
+    points: 100
+  },
+  {
+    id: 'sci_12',
+    category: 'science_math',
+    subCategory: 'Mathematics of Zero',
+    format: 'mcq',
+    difficulty: 'Hard',
+    question: "Which 7th-century Indian mathematician in the 'Brahmasphutasiddhanta' formulated the earliest formal arithmetic rules for operations with zero?",
+    options: ["Brahmagupta", "Bhaskara II", "Mahavira", "Aryabhata"],
+    correctAnswer: "Brahmagupta",
+    explanation: "Brahmagupta in 628 CE gave the world's first formal arithmetic rules for zero (addition, subtraction, multiplication) and negative numbers in his astronomical treatise.",
+    sourceReference: "Brahmasphutasiddhanta, Chapter 18",
+    points: 100
+  },
+  {
+    id: 'sci_13',
+    category: 'science_math',
+    subCategory: 'Ancient Surgery',
+    format: 'mcq',
+    difficulty: 'Medium',
+    question: "Who is revered worldwide as the 'Father of Surgery' for describing rhinoplasty, cataract extraction, and over 120 surgical tools?",
+    options: ["Sushruta", "Charaka", "Vagbhata", "Jivaka"],
+    correctAnswer: "Sushruta",
+    explanation: "Sushruta recorded systematic surgical techniques, surgical training on gourds, and reconstructive plastic surgery in the ancient medical compendium 'Sushruta Samhita'.",
+    sourceReference: "Sushruta Samhita / National Library of Medicine",
+    points: 100
+  }
 ];

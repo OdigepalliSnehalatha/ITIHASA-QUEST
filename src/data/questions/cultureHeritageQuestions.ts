@@ -141,4 +141,44 @@ export const cultureHeritageQuestions: Question[] = [
     points: 150,
     hint: 'Famous examples reach over 200 feet at Srirangam and Murudeshwar.'
   }
+,
+  {
+    id: 'cult_11',
+    category: 'culture_heritage',
+    subCategory: 'Classical Dances',
+    format: 'mcq',
+    difficulty: 'Easy',
+    question: "Which classical dance tradition originated in the temples of Tamil Nadu and is rooted in the Natya Shastra?",
+    options: ["Bharatanatyam", "Kathakali", "Kathak", "Manipuri"],
+    correctAnswer: "Bharatanatyam",
+    explanation: "Bharatanatyam is one of the oldest classical dance traditions of India, originating as a temple art form in Tamil Nadu, characterized by crisp geometric footwork and abhinaya.",
+    sourceReference: "Sangeet Natak Akademi",
+    points: 100
+  },
+  {
+    id: 'cult_12',
+    category: 'culture_heritage',
+    subCategory: 'UNESCO Monuments',
+    format: 'mcq',
+    difficulty: 'Medium',
+    question: "The famous Sun Temple designed in the shape of a colossal chariot with 24 carved wheels is located at which place?",
+    options: ["Konark, Odisha", "Modhera, Gujarat", "Martand, Kashmir", "Hampi, Karnataka"],
+    correctAnswer: "Konark, Odisha",
+    explanation: "The 13th-century Konark Sun Temple built by King Narasimhadeva I of the Eastern Ganga dynasty is a UNESCO World Heritage site shaped like a mammoth solar chariot.",
+    sourceReference: "UNESCO World Heritage List / ASI",
+    points: 100
+  },
+  {
+    id: 'cult_13',
+    category: 'culture_heritage',
+    subCategory: 'Festivals',
+    format: 'mcq',
+    difficulty: 'Beginner',
+    question: "Which harvest festival of Tamil Nadu is celebrated over four days in mid-January honoring the Sun God and cattle?",
+    options: ["Pongal", "Onam", "Bihu", "Baisakhi"],
+    correctAnswer: "Pongal",
+    explanation: "Pongal is the multi-day harvest festival of Tamil Nadu celebrating abundance, the Sun God Surya, and thanking cattle for agriculture.",
+    sourceReference: "Festivals of India, Ministry of Culture",
+    points: 100
+  }
 ];

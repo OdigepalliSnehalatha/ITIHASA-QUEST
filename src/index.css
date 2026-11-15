@@ -155,3 +155,54 @@
 .animate-cheeseEat {
   animation: cheeseEating 0.6s ease-in-out infinite;
 }
+
+
+/* Cartoon Stage Animations */
+@keyframes chaseRunway {
+  0% { transform: translateX(5%); }
+  50% { transform: translateX(60%); }
+  100% { transform: translateX(85%); }
+}
+
+@keyframes cartoonHover {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-3px); }
+}
+
+@keyframes cartoonBounce {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-6px); }
+}
+
+@keyframes cartoonJump {
+  0%, 100% { transform: translateY(0px) rotate(0deg); }
+  25% { transform: translateY(-10px) rotate(-3deg); }
+  50% { transform: translateY(-14px) rotate(0deg); }
+  75% { transform: translateY(-6px) rotate(3deg); }
+}
+
+@keyframes cartoonWobble {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(-4deg) translateY(-2px); }
+  75% { transform: rotate(4deg) translateY(-1px); }
+}
+
+.animate-chaseRunway {
+  animation: chaseRunway 1.8s ease-in-out infinite alternate;
+}
+
+.animate-cartoonHover {
+  animation: cartoonHover 2.4s ease-in-out infinite;
+}
+
+.animate-cartoonBounce {
+  animation: cartoonBounce 0.7s ease-in-out infinite;
+}
+
+.animate-cartoonJump {
+  animation: cartoonJump 0.65s ease-in-out infinite;
+}
+
+.animate-cartoonWobble {
+  animation: cartoonWobble 0.3s ease-in-out infinite;
+}

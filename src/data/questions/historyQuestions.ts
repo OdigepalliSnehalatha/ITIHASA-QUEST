@@ -216,4 +216,70 @@ export const historyQuestions: Question[] = [
     points: 200,
     hint: 'Starts with the 1857 sepoy mutiny and ends with 1942.'
   }
+,
+  {
+    id: 'hist_16',
+    category: 'indian_history',
+    subCategory: 'Ancient India',
+    format: 'mcq',
+    difficulty: 'Easy',
+    question: "In which ancient Indian city was the world-famous Great Bath of the Indus Valley Civilization discovered?",
+    options: ["Mohenjo-daro", "Harappa", "Lothal", "Kalibangan"],
+    correctAnswer: "Mohenjo-daro",
+    explanation: "The Great Bath, an advanced watertight brick pool using natural bitumen sealant, was excavated at Mohenjo-daro in Sindh (modern Pakistan).",
+    sourceReference: "Archaeological Survey of India / NCERT Class 6",
+    points: 100
+  },
+  {
+    id: 'hist_17',
+    category: 'indian_history',
+    subCategory: 'Ancient India',
+    format: 'mcq',
+    difficulty: 'Medium',
+    question: "Which Greek ambassador visited the court of Chandragupta Maurya and wrote the book 'Indica'?",
+    options: ["Megasthenes", "Deimachus", "Fa-Hien", "Hiuen Tsang"],
+    correctAnswer: "Megasthenes",
+    explanation: "Megasthenes was sent by Seleucus I Nicator to the Mauryan capital Pataliputra and recorded detailed observations of Indian society in 'Indica'.",
+    sourceReference: "Ancient Indian Inscriptions & Greek Records",
+    points: 100
+  },
+  {
+    id: 'hist_18',
+    category: 'indian_history',
+    subCategory: 'Medieval India',
+    format: 'mcq',
+    difficulty: 'Medium',
+    question: "Which grand imperial capital on the banks of Tungabhadra was founded in 1336 by Harihara I and Bukka Raya?",
+    options: ["Vijayanagara (Hampi)", "Thanjavur", "Madurai", "Badami"],
+    correctAnswer: "Vijayanagara (Hampi)",
+    explanation: "The Vijayanagara Empire was established in 1336 CE at Hampi on the banks of the Tungabhadra river under the spiritual guidance of Sage Vidyaranya.",
+    sourceReference: "Epigraphia Carnatica / NCERT Medieval India",
+    points: 100
+  },
+  {
+    id: 'hist_19',
+    category: 'indian_history',
+    subCategory: 'Freedom Struggle',
+    format: 'mcq',
+    difficulty: 'Easy',
+    question: "Which historic salt march in 1930 marked the start of the Civil Disobedience Movement led by Mahatma Gandhi?",
+    options: ["Dandi March", "Bardoli Satyagraha", "Champaran March", "Kheda Satyagraha"],
+    correctAnswer: "Dandi March",
+    explanation: "Mahatma Gandhi and 78 companions walked 240 miles from Sabarmati Ashram to the coastal village of Dandi from March 12 to April 6, 1930 to produce salt in defiance of British salt tax.",
+    sourceReference: "Modern Indian History, Bipan Chandra",
+    points: 100
+  },
+  {
+    id: 'hist_20',
+    category: 'indian_history',
+    subCategory: 'Freedom Struggle',
+    format: 'mcq',
+    difficulty: 'Medium',
+    question: "Who was known as the 'Nightingale of India' (Bharat Kokila) and served as the first woman Governor of an Indian state?",
+    options: ["Sarojini Naidu", "Sucheta Kripalani", "Annie Besant", "Aruna Asaf Ali"],
+    correctAnswer: "Sarojini Naidu",
+    explanation: "Sarojini Naidu was a distinguished poet, freedom fighter, president of the Indian National Congress (1925), and the first female governor of Uttar Pradesh.",
+    sourceReference: "History of the Freedom Movement in India",
+    points: 100
+  }
 ];

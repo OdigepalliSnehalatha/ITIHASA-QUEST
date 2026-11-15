@@ -141,4 +141,83 @@ export const mahabharataQuestions: Question[] = [
     points: 150,
     hint: 'He learned archery before a clay statue of Drona.'
   }
+,
+  {
+    id: 'mah_11',
+    category: 'mahabharata',
+    subCategory: 'Characters & Vows',
+    format: 'mcq',
+    difficulty: 'Easy',
+    question: "What was the original birth name of Bhishma before he took his terrible vow of lifelong celibacy?",
+    options: ["Devavrata", "Chitrangada", "Vichitravirya", "Satyavrata"],
+    correctAnswer: "Devavrata",
+    explanation: "Bhishma's original name was Devavrata, the eighth son of King Shantanu and Goddess Ganga. He was renamed Bhishma ('the terrible') after taking his extraordinary vow.",
+    sourceReference: "Mahabharata, Adi Parva",
+    points: 100
+  },
+  {
+    id: 'mah_12',
+    category: 'mahabharata',
+    subCategory: 'Bhagavad Gita Context',
+    format: 'mcq',
+    difficulty: 'Easy',
+    question: "How many chapters and verses comprise the holy Bhagavad Gita in the Bhishma Parva of Mahabharata?",
+    options: ["18 chapters and 700 verses", "12 chapters and 500 verses", "24 chapters and 1000 verses", "16 chapters and 650 verses"],
+    correctAnswer: "18 chapters and 700 verses",
+    explanation: "The Bhagavad Gita occurs in Chapters 23\u201340 of the Bhishma Parva and comprises exactly 18 chapters and 700 verses.",
+    sourceReference: "Mahabharata, Bhishma Parva",
+    points: 100
+  },
+  {
+    id: 'mah_13',
+    category: 'mahabharata',
+    subCategory: 'Characters',
+    format: 'mcq',
+    difficulty: 'Medium',
+    question: "Which divine weapon did Arjuna obtain from Lord Shiva after a wrestling duel at the Himalayas?",
+    options: ["Pashupatastra", "Brahmashira", "Narayanastra", "Vajra"],
+    correctAnswer: "Pashupatastra",
+    explanation: "Lord Shiva tested Arjuna in the guise of a hunter (Kirata). Pleased with Arjuna's courage and humility, Shiva gifted him the ultimate divine weapon, Pashupatastra.",
+    sourceReference: "Mahabharata, Vana Parva (Kirata Parva)",
+    points: 100
+  },
+  {
+    id: 'mah_14',
+    category: 'mahabharata',
+    subCategory: 'Kurukshetra War',
+    format: 'mcq',
+    difficulty: 'Medium',
+    question: "For how many days did the great Kurukshetra War last?",
+    options: ["18 days", "14 days", "21 days", "24 days"],
+    correctAnswer: "18 days",
+    explanation: "The Kurukshetra war lasted for 18 days. The Mahabharata itself is divided into 18 Parvas (books), and 18 Akshauhini armies participated.",
+    sourceReference: "Mahabharata, Udyoga Parva & Bhishma Parva",
+    points: 100
+  },
+  {
+    id: 'mah_15',
+    category: 'mahabharata',
+    subCategory: 'Characters & Vows',
+    format: 'mcq',
+    difficulty: 'Hard',
+    question: "Who was the teacher of both the Kauravas and Pandavas in the science of archery and advanced warfare?",
+    options: ["Dronacharya", "Kripacharya", "Parashurama", "Balarama"],
+    correctAnswer: "Dronacharya",
+    explanation: "Guru Dronacharya was appointed by Bhishma to train the Kuru princes in Hastinapur. His master disciple in archery was Arjuna.",
+    sourceReference: "Mahabharata, Adi Parva, Sambhava Parva",
+    points: 100
+  },
+  {
+    id: 'mah_16',
+    category: 'mahabharata',
+    subCategory: 'Characters',
+    format: 'mcq',
+    difficulty: 'Medium',
+    question: "Which son of Subhadra and Arjuna heroically breached the Chakravyuha formation on Day 13 of the war?",
+    options: ["Abhimanyu", "Ghatotkacha", "Iravan", "Babruvahana"],
+    correctAnswer: "Abhimanyu",
+    explanation: "Sixteen-year-old Abhimanyu knew how to enter the formidable Chakravyuha from his father's teachings while in the womb, and fought valiantly against multiple Maharathis.",
+    sourceReference: "Mahabharata, Drona Parva, Abhimanyu-badha Parva",
+    points: 100
+  }
 ];
