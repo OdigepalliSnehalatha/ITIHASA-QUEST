@@ -22,8 +22,22 @@ import { QuizGame } from './components/quiz/QuizGame';
 import { QuizResults } from './components/quiz/QuizResults';
 import { ExploreQuestions } from './components/explore/ExploreQuestions';
 import { ProgressDashboard } from './components/dashboard/ProgressDashboard';
+import { PlayerProfileHub } from './components/profile/PlayerProfileHub';
+import { StoryModeScreen } from './components/story/StoryModeScreen';
+import { AvatarCollectionScreen } from './components/avatars/AvatarCollectionScreen';
+import { BottomLeftAvatarWidget } from './components/avatars/BottomLeftAvatarWidget';
+import { TreasureHuntScreen } from './components/treasure/TreasureHuntScreen';
+import { GlobalThreeDotMenu } from './components/common/GlobalThreeDotMenu';
 import { SettingsModal } from './components/settings/SettingsModal';
 import { BeginnerJourneyScreen } from './components/beginner/BeginnerJourneyScreen';
+import { missionsAndRewardsService } from './services/missionsAndRewardsService';
+import {
+  economyAndStateService,
+  deriveAccountKey,
+  TreasureChest
+} from './services/economyAndStateService';
+import { multiplayerClient } from './services/multiplayerClient';
+import { androidBridgeService } from './services/androidBridgeService';
 
 // Multiplayer Components
 import { CreateRoomScreen } from './components/multiplayer/CreateRoomScreen';
@@ -76,7 +90,8 @@ const DEFAULT_STATS: PlayerStats = {
   musicVolume: 0.5,
   enableSound: true,
   enableMusic: true,
-  quality3D: 'high'
+  quality3D: 'high',
+  questionTimerSeconds: 25
 };
 
 export type AppScreen =
@@ -85,15 +100,40 @@ export type AppScreen =
   | 'beginner_journey'
   | 'theme_select'
   | 'category_intro'
+  | 'story_mode'
   | 'level_map'
   | 'quiz'
   | 'results'
+  | 'avatar_collection'
+  | 'treasure_hunt'
   | 'create_room'
   | 'join_room'
   | 'multiplayer_match'
   | 'multiplayer_results'
   | 'explore'
+  | 'profile_hub'
   | 'dashboard';
+
+const SCREEN_LABELS: Record<AppScreen, string> = {
+  welcome: 'Login',
+  main_menu: 'Main Menu',
+  beginner_journey: 'Beginner Journey',
+  theme_select: '11 Themes',
+  category_intro: 'Category Overview',
+  story_mode: 'Story Mode',
+  level_map: 'Level Map',
+  quiz: 'Quiz Adventure',
+  results: 'Level Results',
+  avatar_collection: 'Avatar Collection',
+  treasure_hunt: 'Treasure Hunt',
+  create_room: 'Create Room',
+  join_room: 'Join Room',
+  multiplayer_match: 'Multiplayer Match',
+  multiplayer_results: 'Match Results',
+  explore: 'Explore Questions',
+  profile_hub: 'Profile & Ranks',
+  dashboard: 'Progress Dashboard'
+};
 
 export const App: React.FC = () => {
   // Screen Router
@@ -140,6 +180,7 @@ export const App: React.FC = () => {
   // Active Adventure State
   const [activeTheme, setActiveTheme] = useState<AdventureThemeConfig>(ADVENTURE_THEMES[0]);
   const [activeLevelNumber, setActiveLevelNumber] = useState<number>(1);
+  const [activeIsBoss, setActiveIsBoss] = useState<boolean>(false);
   const [activeQuestions, setActiveQuestions] = useState<Question[]>([]);
 
   // Active Results State
@@ -149,13 +190,24 @@ export const App: React.FC = () => {
     totalQuestions: number;
     cheeseCollected: number;
     goldEarned: number;
+    diamondsEarned?: number;
+    chestGranted?: TreasureChest | null;
     stars: number;
+    maxCombo: number;
+    isBossCleared: boolean;
     nextLevelUnlocked: boolean;
     incorrectQuestions: Question[];
   } | null>(null);
 
   // Active Multiplayer Room State
   const [multiplayerRoom, setMultiplayerRoom] = useState<MultiplayerRoom | null>(null);
+  const [reconnectRoom, setReconnectRoom] = useState<MultiplayerRoom | null>(null);
+  const [navHistory, setNavHistory] = useState<AppScreen[]>([]);
+  const [isQuizPaused, setIsQuizPaused] = useState(false);
+  const [accountState, setAccountState] = useState(() => economyAndStateService.getAccount());
+  const subBackHandlerRef = React.useRef<(() => boolean) | null>(null);
+  const screenRef = React.useRef<AppScreen>(screen);
+  screenRef.current = screen;
 
   // Settings Modal State
   const [showSettings, setShowSettings] = useState<boolean>(false);
@@ -191,6 +243,7 @@ export const App: React.FC = () => {
   useEffect(() => {
     const isCategoryScreen =
       screen === 'category_intro' ||
+      screen === 'story_mode' ||
       screen === 'level_map' ||
       screen === 'quiz' ||
       screen === 'results';
@@ -200,6 +253,21 @@ export const App: React.FC = () => {
     }
   }, [screen]);
 
+  // Subscribe to reactive economy, avatar, story, & treasure account updates
+  useEffect(() => {
+    return economyAndStateService.subscribe(() => {
+      setAccountState(economyAndStateService.getAccount());
+    });
+  }, []);
+
+  // Load saved account from backend on mount if user previously signed in
+  useEffect(() => {
+    if (playerName || stats.googleId || playerEmail) {
+      const key = deriveAccountKey(playerName || stats.playerName, stats.googleId, playerEmail);
+      economyAndStateService.loadAccount(key, playerName || stats.playerName, playerEmail);
+    }
+  }, []);
+
   useEffect(() => {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(stats));
@@ -207,6 +275,78 @@ export const App: React.FC = () => {
       // ignore
     }
   }, [stats]);
+
+  // Navigation History Stack & Immediate-Previous-Screen Exit Router
+  const navigateTo = (next: AppScreen) => {
+    const cur = screenRef.current;
+    if (next === cur) return;
+    setIsQuizPaused(false);
+    if (next === 'main_menu' || next === 'welcome') {
+      setNavHistory([]);
+    } else if (cur !== 'welcome') {
+      setNavHistory(prev => {
+        const last = prev[prev.length - 1];
+        if (last === cur) return prev;
+        return [...prev.slice(-15), cur];
+      });
+    }
+    setScreen(next);
+  };
+
+  const getFallbackParentScreen = (cur: AppScreen): AppScreen => {
+    if (cur === 'quiz' || cur === 'results') return 'level_map';
+    if (cur === 'story_mode' || cur === 'level_map') return 'category_intro';
+    if (cur === 'category_intro' || cur === 'explore') return 'theme_select';
+    return 'main_menu';
+  };
+
+  const navigateBack = () => {
+    if (showSettings) {
+      setShowSettings(false);
+      return;
+    }
+    if (subBackHandlerRef.current && subBackHandlerRef.current()) {
+      return;
+    }
+    const cur = screenRef.current;
+    if (cur === 'main_menu' || cur === 'welcome') return;
+
+    if (navHistory.length > 0) {
+      const prev = navHistory[navHistory.length - 1];
+      setNavHistory(h => h.slice(0, -1));
+      setScreen(prev);
+      return;
+    }
+    setScreen(getFallbackParentScreen(cur));
+  };
+
+  const navigateBackRef = React.useRef(navigateBack);
+  navigateBackRef.current = navigateBack;
+
+  // Android / Capacitor lifecycle, offline SW, and hardware Back Button navigation
+  useEffect(() => {
+    androidBridgeService.initLifecycle(() => {
+      navigateBackRef.current();
+    });
+  }, []);
+
+  // Reconnect check for interrupted Multiplayer room
+  useEffect(() => {
+    let cancelled = false;
+    try {
+      const savedRoomId = localStorage.getItem('itihasa_active_room_id');
+      if (!savedRoomId) return;
+      multiplayerClient.getRoom(savedRoomId).then((res) => {
+        if (cancelled) return;
+        if (res.success && res.room && res.room.status !== 'completed') {
+          setReconnectRoom(res.room);
+        } else {
+          try { localStorage.removeItem('itihasa_active_room_id'); } catch {}
+        }
+      }).catch(() => {});
+    } catch {}
+    return () => { cancelled = true; };
+  }, []);
 
   const updateStats = (newStats: Partial<PlayerStats>) => {
     setStats(prev => ({ ...prev, ...newStats }));
@@ -248,11 +388,14 @@ export const App: React.FC = () => {
 
     updateStats(statsUpdate);
 
+    const accountKey = deriveAccountKey(finalName, googleUser?.googleId, email ?? playerEmail);
+    economyAndStateService.loadAccount(accountKey, finalName, email ?? playerEmail);
+
     // If an invite link was opened (?room=...), route directly to join room
     if (pendingRoomId) {
-      setScreen('join_room');
+      navigateTo('join_room');
     } else {
-      setScreen('main_menu');
+      navigateTo('main_menu');
     }
   };
 
@@ -262,6 +405,7 @@ export const App: React.FC = () => {
       setPlayerName(finalName);
       localStorage.setItem(PLAYER_NAME_KEY, finalName);
       updateStats({ playerName: finalName });
+      economyAndStateService.loadAccount(deriveAccountKey(finalName, stats.googleId, email), finalName, email);
     }
     if (email !== undefined) {
       const finalEmail = email.trim();
@@ -269,7 +413,7 @@ export const App: React.FC = () => {
       localStorage.setItem(PLAYER_EMAIL_KEY, finalEmail);
     }
     soundManager.playClick();
-    setScreen('beginner_journey');
+    navigateTo('beginner_journey');
   };
 
   // --- ADVENTURE GAMEPLAY FLOW ---
@@ -278,27 +422,43 @@ export const App: React.FC = () => {
   const handleSelectTheme = (theme: AdventureThemeConfig) => {
     soundManager.playCategoryClick();
     setActiveTheme(theme);
-    setScreen('category_intro');
+    navigateTo('category_intro');
   };
 
-  // 2. Start a Level Quiz (EXACTLY 10 Questions Per Level)
-  const handleStartAdventureLevel = async (themeId: string, levelNumber: number) => {
+  const handleOpenCategoryStory = (theme: AdventureThemeConfig) => {
+    soundManager.playCategoryClick();
+    setActiveTheme(theme);
+    navigateTo('story_mode');
+  };
+
+  // 2. Start a Level Quiz (10 Questions per normal level, 15 difficult questions for Boss Challenges)
+  const handleStartAdventureLevel = async (themeId: string, levelNumber: number, isBossFlag?: boolean) => {
     soundManager.playLevelStart();
     const th = getThemeById(themeId) || activeTheme;
+    const isBoss = isBossFlag ?? missionsAndRewardsService.isBossLevel(levelNumber);
     setActiveTheme(th);
     setActiveLevelNumber(levelNumber);
+    setActiveIsBoss(isBoss);
 
     // Load full verified questions for this theme
     const allThemeQuestions = await loadCategoryQuestions(th.categoryFileKey);
 
-    // Exact 10 Questions Slicing: level 1 is 0..9, level 2 is 10..19, etc.
-    const startIndex = (levelNumber - 1) * QUESTIONS_PER_LEVEL;
-    const endIndex = Math.min(startIndex + QUESTIONS_PER_LEVEL, allThemeQuestions.length);
-    const levelQuestions = allThemeQuestions.slice(startIndex, endIndex);
+    let levelQuestions: Question[] = [];
+    if (isBoss) {
+      // Boss Challenge: 15 difficult questions from this category
+      const hardQs = allThemeQuestions.filter(q => String(q.difficulty).toLowerCase() === 'hard');
+      const sourcePool = hardQs.length >= 15 ? hardQs : allThemeQuestions;
+      const offset = ((Math.floor(levelNumber / 10) - 1) * 15) % Math.max(1, sourcePool.length - 15);
+      levelQuestions = sourcePool.slice(offset, offset + 15);
+    } else {
+      const startIndex = (levelNumber - 1) * QUESTIONS_PER_LEVEL;
+      const endIndex = Math.min(startIndex + QUESTIONS_PER_LEVEL, allThemeQuestions.length);
+      levelQuestions = allThemeQuestions.slice(startIndex, endIndex);
+    }
 
     if (levelQuestions.length > 0) {
       setActiveQuestions(levelQuestions);
-      setScreen('quiz');
+      navigateTo('quiz');
     } else {
       alert('All questions for this level completed!');
     }
@@ -313,6 +473,8 @@ export const App: React.FC = () => {
     goldEarned: number;
     incorrectQuestions: Question[];
     stars: number;
+    maxCombo: number;
+    isBossCleared: boolean;
   }) => {
     // Automatically record level completion in adventureProgressService
     const levelRes = adventureProgressService.recordLevelComplete(
@@ -325,8 +487,36 @@ export const App: React.FC = () => {
 
     setLatestResults({
       ...results,
+      diamondsEarned: 0,
+      chestGranted: null,
       nextLevelUnlocked: levelRes.nextLevelUnlocked
     });
+
+    // Calculate verified Coins, Bonus Diamonds & Unique Chest Grant via Backend Economy Service
+    economyAndStateService
+      .recordLevelPerformance({
+        themeId: activeTheme.id,
+        themeName: activeTheme.name,
+        levelNumber: activeLevelNumber,
+        correctCount: results.correctCount,
+        totalQuestions: results.totalQuestions,
+        streak: results.maxCombo,
+        isBoss: activeIsBoss
+      })
+      .then((econRes) => {
+        if (econRes) {
+          setLatestResults(prev =>
+            prev
+              ? {
+                  ...prev,
+                  goldEarned: econRes.coinsAwarded > 0 ? econRes.coinsAwarded : prev.goldEarned,
+                  diamondsEarned: econRes.diamondsAwarded,
+                  chestGranted: econRes.chestGranted
+                }
+              : prev
+          );
+        }
+      });
 
     // Update Player Stats
     setStats(prev => {
@@ -335,7 +525,7 @@ export const App: React.FC = () => {
       const newCoins = prev.goldCoins + results.goldEarned;
       const newAnswered = prev.questionsAnswered + results.totalQuestions;
       const newCorrect = prev.questionsCorrect + results.correctCount;
-      const newStreak = Math.max(prev.bestStreak, results.correctCount);
+      const newStreak = Math.max(prev.bestStreak, results.maxCombo, results.correctCount);
 
       return {
         ...prev,
@@ -348,7 +538,7 @@ export const App: React.FC = () => {
       };
     });
 
-    setScreen('results');
+    navigateTo('results');
   };
 
   // --- SPECIAL CASE: FULL-SCREEN CLEAN LOGIN / WELCOME SCREEN ---
@@ -366,15 +556,48 @@ export const App: React.FC = () => {
     );
   }
 
-  // --- FULL-SCREEN CATEGORY EXPERIENCE SCREENS (Edge-to-edge full backgrounds) ---
+  // Shared Global Permanent Top-Right Three-Dot Menu + Bottom-Left 3D Avatar Preview
+  const previousScreen =
+    navHistory.length > 0 ? navHistory[navHistory.length - 1] : getFallbackParentScreen(screen);
+
+  const renderGlobalChrome = () => (
+    <>
+      <GlobalThreeDotMenu
+        isGamePausedOrActive={screen === 'quiz' || screen === 'multiplayer_match' || showSettings}
+        canGoBack={screen !== 'main_menu'}
+        previousScreenLabel={SCREEN_LABELS[previousScreen] || 'Previous'}
+        onExitBack={navigateBack}
+        onMainMenu={() => navigateTo('main_menu')}
+        onOpenSettings={() => setShowSettings(true)}
+        onResumeGame={() => {
+          setShowSettings(false);
+          setIsQuizPaused(false);
+        }}
+        onPauseToggled={(isOpen) => setIsQuizPaused(isOpen)}
+        onSwitchAccount={() => {
+          soundManager.stopCategoryMusic(true);
+          navigateTo('welcome');
+        }}
+      />
+      <BottomLeftAvatarWidget
+        quality={stats.quality3D || 'medium'}
+        onOpenAvatarShop={() => navigateTo('avatar_collection')}
+      />
+    </>
+  );
+
+  // --- FULL-SCREEN CATEGORY & STORY EXPERIENCE SCREENS ---
   if (
     screen === 'category_intro' ||
+    screen === 'story_mode' ||
     screen === 'level_map' ||
     screen === 'quiz' ||
     screen === 'results'
   ) {
     return (
       <div className="min-h-screen bg-stone-950 text-amber-50 relative selection:bg-amber-500 selection:text-black overflow-x-hidden">
+        {renderGlobalChrome()}
+
         {showSettings && (
           <SettingsModal
             stats={{ ...stats, playerName }}
@@ -384,8 +607,8 @@ export const App: React.FC = () => {
           />
         )}
 
-        {/* Quick floating Audio & Settings controls on full-screen category views */}
-        <div className="fixed top-4 right-4 z-50 flex items-center gap-1.5">
+        {/* Quick floating Audio controls tucked left of the Fixed Three-Dot Menu */}
+        <div className="fixed top-3 right-16 z-50 flex items-center gap-1.5">
           <button
             onClick={() => {
               const val = !stats.enableMusic;
@@ -421,17 +644,35 @@ export const App: React.FC = () => {
           <CategoryIntroScreen
             key={activeTheme.id}
             theme={activeTheme}
-            onPlay={() => setScreen('level_map')}
-            onBack={() => setScreen('theme_select')}
+            onPlay={() => navigateTo('level_map')}
+            onReadStory={() => navigateTo('story_mode')}
+            onBack={() => navigateTo('theme_select')}
+          />
+        )}
+
+        {screen === 'story_mode' && activeTheme && (
+          <StoryModeScreen
+            key={activeTheme.id}
+            theme={activeTheme}
+            onPlayAdventure={() => navigateTo('level_map')}
+            onBackToCategory={() => navigateTo('category_intro')}
+            onRegisterBackHandler={(fn) => {
+              subBackHandlerRef.current = fn;
+            }}
           />
         )}
 
         {screen === 'level_map' && activeTheme && (
           <ItihasaLevelMap
             theme={activeTheme}
+            playerId={playerId}
             onSelectLevel={handleStartAdventureLevel}
-            onBack={() => setScreen('category_intro')}
-            onBackToThemes={() => setScreen('theme_select')}
+            onBack={() => navigateTo('category_intro')}
+            onBackToThemes={() => navigateTo('theme_select')}
+            onOpenStoryMode={() => navigateTo('story_mode')}
+            onRegisterBackHandler={(fn) => {
+              subBackHandlerRef.current = fn;
+            }}
           />
         )}
 
@@ -441,8 +682,12 @@ export const App: React.FC = () => {
             themeName={activeTheme.name}
             themeId={activeTheme.id}
             levelNumber={activeLevelNumber}
+            playerId={playerId}
+            questionTimerSeconds={stats.questionTimerSeconds ?? 25}
+            isBossChallenge={activeIsBoss}
+            paused={isQuizPaused || showSettings}
             onFinishQuiz={handleFinishQuiz}
-            onExit={() => setScreen('level_map')}
+            onExit={() => navigateTo('level_map')}
           />
         )}
 
@@ -456,14 +701,19 @@ export const App: React.FC = () => {
             totalQuestions={latestResults.totalQuestions}
             cheeseCollected={latestResults.cheeseCollected}
             goldEarned={latestResults.goldEarned}
+            diamondsEarned={latestResults.diamondsEarned}
+            chestGranted={latestResults.chestGranted}
             stars={latestResults.stars}
+            maxCombo={latestResults.maxCombo}
+            isBossCleared={latestResults.isBossCleared}
             nextLevelUnlocked={latestResults.nextLevelUnlocked}
             hasNextLevel={activeLevelNumber < activeTheme.totalLevels}
             incorrectQuestions={latestResults.incorrectQuestions}
             onRetry={() => {
-              handleStartAdventureLevel(activeTheme.id, activeLevelNumber);
+              handleStartAdventureLevel(activeTheme.id, activeLevelNumber, activeIsBoss);
             }}
-            onHome={() => setScreen('level_map')}
+            onHome={() => navigateTo('level_map')}
+            onOpenTreasureHunt={() => navigateTo('treasure_hunt')}
             onNextLevel={
               activeLevelNumber < activeTheme.totalLevels
                 ? () => handleStartAdventureLevel(activeTheme.id, activeLevelNumber + 1)
@@ -476,7 +726,9 @@ export const App: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen flex flex-col justify-between p-3 md:p-6 text-amber-50 relative selection:bg-amber-500 selection:text-black">
+    <div className="min-h-screen flex flex-col justify-between p-3 md:p-6 pb-24 text-amber-50 relative selection:bg-amber-500 selection:text-black">
+      {renderGlobalChrome()}
+
       {/* Settings Modal */}
       {showSettings && (
         <SettingsModal
@@ -487,8 +739,8 @@ export const App: React.FC = () => {
         />
       )}
 
-      {/* --- TOP GLOBAL NAVIGATION BAR (Shown on inner screens) --- */}
-      <header className="w-full max-w-6xl mx-auto mb-6 flex flex-wrap items-center justify-between gap-4 p-3 md:p-4 rounded-2xl gold-card shadow-2xl backdrop-blur-md">
+      {/* --- TOP GLOBAL NAVIGATION BAR (Shown on inner screens, pr-14 clears Fixed Three-Dot Menu) --- */}
+      <header className="w-full max-w-6xl mx-auto mb-6 flex flex-wrap items-center justify-between gap-3 p-3 md:p-4 pr-16 rounded-2xl gold-card shadow-2xl backdrop-blur-md">
         {/* Brand Identity & Main Menu Navigation */}
         <div
           onClick={() => { soundManager.playClick(); setScreen('main_menu'); }}
@@ -509,9 +761,9 @@ export const App: React.FC = () => {
         </div>
 
         {/* Quick Nav Pills */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 flex-wrap">
           <button
-            onClick={() => { soundManager.playClick(); setScreen('main_menu'); }}
+            onClick={() => { soundManager.playClick(); navigateTo('main_menu'); }}
             className={`px-3 py-1.5 rounded-xl text-xs font-serif font-bold transition flex items-center gap-1.5 ${
               screen === 'main_menu'
                 ? 'bg-amber-500 text-stone-950 shadow-md'
@@ -522,7 +774,7 @@ export const App: React.FC = () => {
             <span>Menu</span>
           </button>
           <button
-            onClick={() => { soundManager.playClick(); setScreen('theme_select'); }}
+            onClick={() => { soundManager.playClick(); navigateTo('theme_select'); }}
             className={`px-3 py-1.5 rounded-xl text-xs font-serif font-bold transition ${
               screen === 'theme_select'
                 ? 'bg-amber-500 text-stone-950 shadow-md'
@@ -532,7 +784,37 @@ export const App: React.FC = () => {
             11 Themes
           </button>
           <button
-            onClick={() => { soundManager.playClick(); setScreen('dashboard'); }}
+            onClick={() => { soundManager.playClick(); navigateTo('treasure_hunt'); }}
+            className={`px-3 py-1.5 rounded-xl text-xs font-serif font-bold transition ${
+              screen === 'treasure_hunt'
+                ? 'bg-amber-500 text-stone-950 shadow-md'
+                : 'bg-slate-900/80 text-cyan-200 hover:bg-slate-800 border border-cyan-500/30'
+            }`}
+          >
+            💎 Treasure
+          </button>
+          <button
+            onClick={() => { soundManager.playClick(); navigateTo('avatar_collection'); }}
+            className={`px-3 py-1.5 rounded-xl text-xs font-serif font-bold transition ${
+              screen === 'avatar_collection'
+                ? 'bg-amber-500 text-stone-950 shadow-md'
+                : 'bg-slate-900/80 text-amber-200 hover:bg-slate-800 border border-amber-500/20'
+            }`}
+          >
+            3D Avatars
+          </button>
+          <button
+            onClick={() => { soundManager.playClick(); navigateTo('profile_hub'); }}
+            className={`px-3 py-1.5 rounded-xl text-xs font-serif font-bold transition ${
+              screen === 'profile_hub'
+                ? 'bg-amber-500 text-stone-950 shadow-md'
+                : 'bg-slate-900/80 text-amber-200 hover:bg-slate-800 border border-amber-500/20'
+            }`}
+          >
+            Profile
+          </button>
+          <button
+            onClick={() => { soundManager.playClick(); navigateTo('dashboard'); }}
             className={`px-3 py-1.5 rounded-xl text-xs font-serif font-bold transition ${
               screen === 'dashboard'
                 ? 'bg-amber-500 text-stone-950 shadow-md'
@@ -545,14 +827,28 @@ export const App: React.FC = () => {
 
         {/* Player Stats Bar & Controls */}
         <div className="flex items-center gap-2 text-xs md:text-sm font-bold">
-          {/* Cheese */}
-          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-950/60 border border-amber-500/30 text-amber-300 shadow">
-            <span>🧀</span>
-            <span>{stats.cheeseCount}</span>
-          </div>
+          {/* Coins */}
+          <button
+            onClick={() => { soundManager.playClick(); navigateTo('treasure_hunt'); }}
+            title="Coins Balance (Open Wallet)"
+            className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-amber-950/60 border border-yellow-500/35 text-yellow-300 shadow hover:bg-amber-900/60 transition font-mono"
+          >
+            <span>🪙</span>
+            <span>{accountState.wallet.coins}</span>
+          </button>
+
+          {/* Diamonds */}
+          <button
+            onClick={() => { soundManager.playClick(); navigateTo('treasure_hunt'); }}
+            title="Diamonds Balance (Open Treasure Hunt)"
+            className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-cyan-950/60 border border-cyan-500/35 text-cyan-300 shadow hover:bg-cyan-900/60 transition font-mono"
+          >
+            <span>💎</span>
+            <span>{accountState.wallet.diamonds}</span>
+          </button>
 
           {/* Total Score */}
-          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-950/60 border border-indigo-500/30 text-yellow-300 font-mono shadow">
+          <div className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-950/60 border border-indigo-500/30 text-yellow-300 font-mono shadow">
             <Sparkles className="w-3.5 h-3.5 text-yellow-400" />
             <span>{stats.totalScore}</span>
           </div>
@@ -595,29 +891,71 @@ export const App: React.FC = () => {
 
       {/* --- MAIN BODY SCREENS --- */}
       <main className="flex-1 w-full max-w-6xl mx-auto flex flex-col justify-center items-center">
-        {/* 1. MAIN GAME MENU (6 ADVENTURE OPTIONS) */}
+        {reconnectRoom && screen === 'main_menu' && (
+          <div className="w-full mb-4 px-4 py-3 rounded-2xl bg-indigo-950/90 border border-indigo-400/50 flex flex-wrap items-center justify-between gap-3 shadow-xl">
+            <div className="text-xs md:text-sm font-serif text-indigo-100">
+              <span className="font-bold text-amber-300">Active Multiplayer Match Found:</span> Room{' '}
+              <span className="font-mono font-bold text-white">{reconnectRoom.id}</span> ({reconnectRoom.themeName})
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => {
+                  soundManager.playClick();
+                  setMultiplayerRoom(reconnectRoom);
+                  setReconnectRoom(null);
+                  setScreen('multiplayer_match');
+                }}
+                className="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 font-serif font-bold text-xs shadow transition"
+              >
+                Rejoin Match
+              </button>
+              <button
+                onClick={() => {
+                  try { localStorage.removeItem('itihasa_active_room_id'); } catch {}
+                  setReconnectRoom(null);
+                }}
+                className="px-3 py-1.5 rounded-xl bg-stone-900 border border-stone-700 text-stone-300 hover:text-white text-xs font-serif transition"
+              >
+                Dismiss
+              </button>
+            </div>
+          </div>
+        )}
+        {/* 1. MAIN GAME MENU */}
         {screen === 'main_menu' && (
           <MainGameMenu
             playerName={playerName || stats.playerName}
             totalScore={stats.totalScore}
             onPlayAdventure={() => {
               soundManager.playClick();
-              setScreen('theme_select');
+              navigateTo('theme_select');
             }}
             onCreateRoom={() => {
               soundManager.playClick();
-              setScreen('create_room');
+              navigateTo('create_room');
             }}
             onJoinRoom={() => {
               soundManager.playClick();
-              setScreen('join_room');
+              navigateTo('join_room');
             }}
             onBeginnerJourney={() => {
               handleBeginnerJourney();
             }}
             onMyProgress={() => {
               soundManager.playClick();
-              setScreen('dashboard');
+              navigateTo('dashboard');
+            }}
+            onOpenProfileHub={() => {
+              soundManager.playClick();
+              navigateTo('profile_hub');
+            }}
+            onOpenTreasureHunt={() => {
+              soundManager.playClick();
+              navigateTo('treasure_hunt');
+            }}
+            onOpenAvatarCollection={() => {
+              soundManager.playClick();
+              navigateTo('avatar_collection');
             }}
             onOpenSettings={() => {
               soundManager.playClick();
@@ -632,11 +970,11 @@ export const App: React.FC = () => {
             playerName={playerName || stats.playerName}
             onExploreThemes={() => {
               soundManager.playClick();
-              setScreen('theme_select');
+              navigateTo('theme_select');
             }}
             onReturnToMenu={() => {
               soundManager.playClick();
-              setScreen('main_menu');
+              navigateTo('main_menu');
             }}
           />
         )}
@@ -645,7 +983,25 @@ export const App: React.FC = () => {
         {screen === 'theme_select' && (
           <ThemeSelectScreen
             onSelectTheme={handleSelectTheme}
-            onBack={() => setScreen('main_menu')}
+            onOpenStory={handleOpenCategoryStory}
+            onBack={() => navigateTo('main_menu')}
+          />
+        )}
+
+        {/* 4. 3D AVATAR COLLECTION & SHOP (15 READY-MADE 3D AVATARS) */}
+        {screen === 'avatar_collection' && (
+          <AvatarCollectionScreen
+            quality={stats.quality3D || 'high'}
+            onBack={navigateBack}
+            onOpenTreasure={() => navigateTo('treasure_hunt')}
+          />
+        )}
+
+        {/* 5. TREASURE HUNT, REWARD CHESTS & WALLET */}
+        {screen === 'treasure_hunt' && (
+          <TreasureHuntScreen
+            onBack={navigateBack}
+            onOpenAvatarShop={() => navigateTo('avatar_collection')}
           />
         )}
 
@@ -655,6 +1011,7 @@ export const App: React.FC = () => {
             playerName={playerName || stats.playerName}
             playerId={playerId}
             onStartMatch={(room) => {
+              try { localStorage.setItem('itihasa_active_room_id', room.id); } catch {}
               setMultiplayerRoom(room);
               setScreen('multiplayer_match');
             }}
@@ -665,10 +1022,11 @@ export const App: React.FC = () => {
         {/* 7. MULTIPLAYER: JOIN ROOM */}
         {screen === 'join_room' && (
           <JoinRoomScreen
-            initialRoomId={pendingRoomId || ''}
+            initialRoomId={pendingRoomId || (() => { try { return localStorage.getItem('itihasa_active_room_id') || ''; } catch { return ''; } })()}
             playerName={playerName || stats.playerName}
             playerId={playerId}
             onJoinedMatch={(room) => {
+              try { localStorage.setItem('itihasa_active_room_id', room.id); } catch {}
               setMultiplayerRoom(room);
               setScreen('multiplayer_match');
             }}
@@ -683,10 +1041,12 @@ export const App: React.FC = () => {
             currentPlayerId={playerId}
             currentPlayerName={playerName || stats.playerName}
             onMatchComplete={(room) => {
+              try { localStorage.removeItem('itihasa_active_room_id'); } catch {}
               setMultiplayerRoom(room);
               setScreen('multiplayer_results');
             }}
             onExitMatch={() => {
+              try { localStorage.removeItem('itihasa_active_room_id'); } catch {}
               setScreen('main_menu');
             }}
           />
@@ -718,7 +1078,16 @@ export const App: React.FC = () => {
           />
         )}
 
-        {/* 11. TROPHY ROOM & PROGRESS DASHBOARD */}
+        {/* 11. PLAYER PROFILE, MISSIONS, SHOP & LEADERBOARD */}
+        {screen === 'profile_hub' && (
+          <PlayerProfileHub
+            playerId={playerId}
+            playerName={playerName || stats.playerName}
+            onBack={() => setScreen('main_menu')}
+          />
+        )}
+
+        {/* 12. TROPHY ROOM & PROGRESS DASHBOARD */}
         {screen === 'dashboard' && (
           <ProgressDashboard
             onBack={() => setScreen('main_menu')}

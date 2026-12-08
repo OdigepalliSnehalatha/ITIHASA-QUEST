@@ -118,4 +118,5 @@ export interface PlayerStats {
   enableReactions?: boolean;
   showExplanations?: boolean;
   highContrast?: boolean;
+  questionTimerSeconds?: 0 | 20 | 25 | 30;
 }

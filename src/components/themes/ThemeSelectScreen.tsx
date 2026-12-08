@@ -7,11 +7,13 @@ import { BottomRightBackButton } from '../common/BottomRightBackButton';
 
 interface ThemeSelectScreenProps {
   onSelectTheme: (theme: AdventureThemeConfig) => void;
+  onOpenStory?: (theme: AdventureThemeConfig) => void;
   onBack?: () => void;
 }
 
 export const ThemeSelectScreen: React.FC<ThemeSelectScreenProps> = ({
   onSelectTheme,
+  onOpenStory,
   onBack
 }) => {
   const totalGameQuestions = ADVENTURE_THEMES.reduce((acc, t) => acc + t.totalQuestions, 0);
@@ -23,7 +25,7 @@ export const ThemeSelectScreen: React.FC<ThemeSelectScreenProps> = ({
   };
 
   return (
-    <div className="w-full max-w-6xl mx-auto flex flex-col gap-6 animate-fadeIn pb-14 select-none">
+    <div className="w-full max-w-6xl mx-auto flex flex-col gap-6 animate-fadeIn pb-28 sm:pb-24 select-none">
       {/* --- HERO BANNER --- */}
       <div className="gold-card p-6 md:p-8 flex flex-col md:flex-row items-center justify-between gap-6 relative overflow-hidden">
         {/* Subtle decorative glow */}
@@ -120,13 +122,30 @@ export const ThemeSelectScreen: React.FC<ThemeSelectScreenProps> = ({
                 </div>
 
                 {/* Enter Category Story & Adventure CTA */}
-                <div className="flex items-center justify-between pt-2 text-xs text-amber-300 font-bold group-hover:text-amber-100 transition">
+                <div className="flex items-center justify-between gap-2 pt-2 text-xs text-amber-300 font-bold group-hover:text-amber-100 transition">
                   <span className="flex items-center gap-1.5">
                     <MapPin className="w-3.5 h-3.5" />
                     <span>Explore Realm</span>
                   </span>
-                  <div className="w-7 h-7 rounded-full bg-amber-500/20 border border-amber-400/40 flex items-center justify-center group-hover:bg-amber-500 group-hover:text-stone-950 transition">
-                    <ChevronRight className="w-4 h-4 group-hover:translate-x-0.5 transition" />
+
+                  <div className="flex items-center gap-2">
+                    {onOpenStory && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          soundManager.playClick();
+                          onOpenStory(theme);
+                        }}
+                        className="px-2.5 py-1 rounded-full bg-indigo-950/90 hover:bg-indigo-800 border border-indigo-400/50 text-amber-100 text-[10px] font-bold flex items-center gap-1 transition"
+                      >
+                        <BookOpen className="w-3 h-3 text-amber-300" />
+                        <span>Story</span>
+                      </button>
+                    )}
+                    <div className="w-7 h-7 rounded-full bg-amber-500/20 border border-amber-400/40 flex items-center justify-center group-hover:bg-amber-500 group-hover:text-stone-950 transition">
+                      <ChevronRight className="w-4 h-4 group-hover:translate-x-0.5 transition" />
+                    </div>
                   </div>
                 </div>
               </div>

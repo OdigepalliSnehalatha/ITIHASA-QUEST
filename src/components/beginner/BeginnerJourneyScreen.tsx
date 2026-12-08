@@ -9,6 +9,7 @@ import {
 import { questionHistoryService } from '../../services/questionHistoryService';
 import { playerProgressService } from '../../services/playerProgressService';
 import { soundManager } from '../../audio/soundManager';
+import { getQuestionClue } from '../../utils/questionClue';
 import { ExactJerryBeside, ExactTomBeside, EncouragingLearningReaction } from '../cartoon/CartoonCharacters';
 import { BottomRightBackButton } from '../common/BottomRightBackButton';
 
@@ -409,9 +410,9 @@ export const BeginnerJourneyScreen: React.FC<BeginnerJourneyScreenProps> = ({
 
         {/* --- MAIN QUESTION STAGE WITH CHARACTERS FLANKING (NO NAMES, VANISH ON 3 WRONG) --- */}
         <div className="w-full flex items-center justify-between gap-2 sm:gap-4">
-          {/* Left Flank Character */}
-          <div className="hidden sm:flex flex-col items-center justify-center shrink-0 w-16">
-            <ExactJerryBeside
+          {/* Left Flank Character (Cat Left) */}
+          <div className="hidden sm:flex flex-col items-center justify-center shrink-0 w-20">
+            <ExactTomBeside
               pose={animationState === 'correct' ? 'celebrate' : 'idle'}
               hidden={animationState === 'three_wrong_react'}
             />
@@ -421,14 +422,14 @@ export const BeginnerJourneyScreen: React.FC<BeginnerJourneyScreenProps> = ({
           <div className="flex-1 gold-card p-4 sm:p-6 relative overflow-hidden flex flex-col justify-between shadow-2xl">
             {/* Mobile Characters */}
             <div className="flex sm:hidden items-center justify-between pb-2 mb-2 border-b border-amber-500/20">
-              <ExactJerryBeside
+              <ExactTomBeside
                 pose={animationState === 'correct' ? 'celebrate' : 'idle'}
                 hidden={animationState === 'three_wrong_react'}
               />
               <span className="text-[10px] text-amber-300/70 font-mono">
                 {currentIndex + 1} of {themeQuestions.length}
               </span>
-              <ExactTomBeside
+              <ExactJerryBeside
                 pose={animationState === 'correct' ? 'celebrate' : 'idle'}
                 hidden={animationState === 'three_wrong_react'}
               />
@@ -532,8 +533,12 @@ export const BeginnerJourneyScreen: React.FC<BeginnerJourneyScreenProps> = ({
             {/* Clue Option */}
             <div className="flex items-center justify-between pt-2 border-t border-amber-500/20 text-xs mt-1">
               <button
-                onClick={() => setShowHint(prev => !prev)}
-                className="flex items-center gap-1 text-amber-300/80 hover:text-amber-200 text-[11px] transition"
+                onClick={() => {
+                  const next = !showHint;
+                  setShowHint(next);
+                  if (next) soundManager.playHintUsed();
+                }}
+                className="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-slate-900/80 border border-amber-500/30 text-amber-300 hover:text-amber-200 text-[11px] font-bold transition"
               >
                 <HelpCircle className="w-3.5 h-3.5" />
                 <span>{showHint ? 'Hide Clue' : 'Need a Clue?'}</span>
@@ -543,10 +548,10 @@ export const BeginnerJourneyScreen: React.FC<BeginnerJourneyScreenProps> = ({
               </span>
             </div>
 
-            {showHint && currentQ?.hint && (
-              <div className="mt-1.5 p-2 rounded-lg bg-amber-950/60 border border-amber-500/30 text-xs text-amber-200 animate-fadeIn flex items-center gap-1.5">
+            {showHint && currentQ && (
+              <div className="mt-2 p-2.5 rounded-lg bg-amber-950/70 border border-amber-500/40 text-xs text-amber-100 animate-fadeIn flex items-start gap-2">
                 <span>💡</span>
-                <span>{currentQ.hint}</span>
+                <span className="leading-relaxed">{getQuestionClue(currentQ)}</span>
               </div>
             )}
 
@@ -556,9 +561,9 @@ export const BeginnerJourneyScreen: React.FC<BeginnerJourneyScreenProps> = ({
             )}
           </div>
 
-          {/* Right Flank Character */}
-          <div className="hidden sm:flex flex-col items-center justify-center shrink-0 w-16">
-            <ExactTomBeside
+          {/* Right Flank Character (Mouse Right) */}
+          <div className="hidden sm:flex flex-col items-center justify-center shrink-0 w-20">
+            <ExactJerryBeside
               pose={animationState === 'correct' ? 'celebrate' : 'idle'}
               hidden={animationState === 'three_wrong_react'}
             />

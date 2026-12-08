@@ -1,26 +1,41 @@
-import React, { useEffect, useRef, useMemo } from 'react';
+import React, { useEffect, useRef, useMemo, useState } from 'react';
 import { AdventureThemeConfig } from '../../data/adventureThemes';
 import { adventureProgressService } from '../../services/adventureProgressService';
 import { themeBackgroundService } from '../../services/themeBackgroundService';
+import { missionsAndRewardsService } from '../../services/missionsAndRewardsService';
 import { soundManager } from '../../audio/soundManager';
 import { BottomRightBackButton } from '../common/BottomRightBackButton';
-import { ArrowLeft, Star, Lock, Sparkles, CheckCircle2 } from 'lucide-react';
+import { HiddenTreasureModal } from './HiddenTreasureModal';
+import { StoryExplorationModal } from './StoryExplorationModal';
+import { ArrowLeft, Star, Lock, Sparkles, CheckCircle2, BookOpen, Skull } from 'lucide-react';
 
 interface ItihasaLevelMapProps {
   theme: AdventureThemeConfig;
-  onSelectLevel: (themeId: string, levelNumber: number) => void;
+  playerId?: string;
+  onSelectLevel: (themeId: string, levelNumber: number, isBoss?: boolean) => void;
   onBack: () => void;
   onBackToThemes?: () => void;
+  onOpenStoryMode?: () => void;
+  onGoldUpdated?: () => void;
+  onRegisterBackHandler?: (fn: (() => boolean) | null) => void;
 }
 
 export const ItihasaLevelMap: React.FC<ItihasaLevelMapProps> = ({
   theme,
+  playerId = 'player_local',
   onSelectLevel,
   onBack,
-  onBackToThemes
+  onBackToThemes,
+  onOpenStoryMode,
+  onGoldUpdated,
+  onRegisterBackHandler
 }) => {
   const currentLevelNodeRef = useRef<HTMLDivElement | null>(null);
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
+
+  const [activeTreasureId, setActiveTreasureId] = useState<string | null>(null);
+  const [storyPendingLevel, setStoryPendingLevel] = useState<number | null>(null);
+  const [, setRefreshTick] = useState(0);
 
   const highestUnlocked = adventureProgressService.getHighestUnlockedLevel(theme.id);
   const completedCount = adventureProgressService.getCompletedLevelsCount(theme.id);
@@ -42,6 +57,9 @@ export const ItihasaLevelMap: React.FC<ItihasaLevelMapProps> = ({
       const record = adventureProgressService.getLevelRecord(theme.id, i);
       const isCurrent = i === highestUnlocked;
       const isFinal = i === theme.totalLevels;
+      const isBoss = missionsAndRewardsService.isBossLevel(i);
+      const hasTreasureAfter = i > 0 && i % 4 === 0 && i < theme.totalLevels;
+      const treasureId = `${theme.id}_treasure_${i}`;
 
       // Thematic landmark attached to this level
       const landmark = theme.landmarks.find(lm => lm.atLevel === i);
@@ -59,6 +77,9 @@ export const ItihasaLevelMap: React.FC<ItihasaLevelMapProps> = ({
         stars: record?.stars || 0,
         highScore: record?.highScore || 0,
         isFinal,
+        isBoss,
+        hasTreasureAfter,
+        treasureId,
         landmark,
         xPercent
       });
@@ -84,8 +105,30 @@ export const ItihasaLevelMap: React.FC<ItihasaLevelMapProps> = ({
       soundManager.playWrongAnswer();
       return;
     }
-    soundManager.playLevelStart();
-    onSelectLevel(theme.id, levelNumber);
+    soundManager.playClick();
+    setStoryPendingLevel(levelNumber);
+  };
+
+  useEffect(() => {
+    if (!onRegisterBackHandler) return;
+    onRegisterBackHandler(() => {
+      if (storyPendingLevel !== null) {
+        setStoryPendingLevel(null);
+        return true;
+      }
+      if (activeTreasureId !== null) {
+        setActiveTreasureId(null);
+        return true;
+      }
+      return false;
+    });
+    return () => onRegisterBackHandler(null);
+  }, [storyPendingLevel, activeTreasureId, onRegisterBackHandler]);
+
+  const launchLevelAfterStory = (levelNumber: number) => {
+    sessionStorage.setItem(`itihasa_story_seen_${theme.id}_${levelNumber}`, '1');
+    setStoryPendingLevel(null);
+    onSelectLevel(theme.id, levelNumber, missionsAndRewardsService.isBossLevel(levelNumber));
   };
 
   const handleBackClick = () => {
@@ -171,9 +214,25 @@ export const ItihasaLevelMap: React.FC<ItihasaLevelMapProps> = ({
       >
         {/* Intro Theme Header Banner */}
         <div className="text-center mb-8 pb-4 border-b border-amber-500/25 bg-stone-950/60 backdrop-blur-md rounded-2xl p-4 shadow-xl">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-400/30 text-[11px] font-serif font-bold text-amber-300 mb-2">
-            <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-            <span>Itihasa Sacred Adventure Path</span>
+          <div className="flex flex-wrap items-center justify-center gap-2 mb-2">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-400/30 text-[11px] font-serif font-bold text-amber-300">
+              <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+              <span>Itihasa Sacred Adventure Path</span>
+            </div>
+            <button
+              onClick={() => {
+                soundManager.playClick();
+                if (onOpenStoryMode) {
+                  onOpenStoryMode();
+                } else {
+                  setStoryPendingLevel(highestUnlocked);
+                }
+              }}
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-stone-900/90 hover:bg-stone-800 border border-amber-400/40 text-[11px] font-bold text-amber-200 transition"
+            >
+              <BookOpen className="w-3.5 h-3.5 text-amber-400" />
+              <span>Story Mode (10 Chapters)</span>
+            </button>
           </div>
           <p className="text-xs text-amber-100/90 max-w-md mx-auto leading-relaxed">
             {theme.description}
@@ -181,9 +240,9 @@ export const ItihasaLevelMap: React.FC<ItihasaLevelMapProps> = ({
           <div className="flex items-center justify-center gap-4 mt-2 text-[10px] text-amber-300/85 font-mono">
             <span>{theme.totalQuestions} Questions</span>
             <span>•</span>
-            <span>{theme.totalLevels} Adventure Levels</span>
+            <span>{theme.totalLevels} Levels (Boss every 10th)</span>
             <span>•</span>
-            <span>10 Questions Each</span>
+            <span>Hidden Treasures 🧰</span>
           </div>
         </div>
 
@@ -252,7 +311,11 @@ export const ItihasaLevelMap: React.FC<ItihasaLevelMapProps> = ({
                   <button
                     onClick={() => handleLevelClick(lvl.levelNumber, lvl.isUnlocked)}
                     className={`relative rounded-full flex items-center justify-center font-mono font-bold transition-all duration-300 select-none ${
-                      lvl.isCurrent
+                      lvl.isBoss
+                        ? lvl.isUnlocked
+                          ? 'w-15 h-15 sm:w-18 sm:h-18 bg-gradient-to-br from-rose-500 via-amber-500 to-rose-700 text-white shadow-[0_0_28px_rgba(244,63,94,0.8)] ring-4 ring-rose-300/60 hover:scale-105'
+                          : 'w-13 h-13 sm:w-14 sm:h-14 bg-rose-950/75 text-rose-400 border-2 border-rose-500/40 cursor-not-allowed opacity-80'
+                        : lvl.isCurrent
                         ? 'w-14 h-14 sm:w-16 sm:h-16 bg-gradient-to-br from-amber-400 via-yellow-500 to-amber-600 text-stone-950 shadow-[0_0_26px_rgba(245,158,11,0.9)] scale-110 ring-4 ring-yellow-300/60 animate-pulse'
                         : lvl.isCompleted
                         ? 'w-12 h-12 sm:w-14 sm:h-14 bg-gradient-to-br from-amber-600 to-amber-800 text-amber-100 border-2 border-amber-300/80 shadow-lg hover:scale-105 active:scale-95'
@@ -264,11 +327,16 @@ export const ItihasaLevelMap: React.FC<ItihasaLevelMapProps> = ({
                     {lvl.isUnlocked ? (
                       <div className="flex flex-col items-center justify-center leading-none">
                         <span className="text-xs sm:text-sm font-black">{lvl.levelNumber}</span>
-                        {lvl.isCurrent && (
+                        {lvl.isBoss ? (
+                          <span className="text-[7px] font-sans font-black tracking-tight uppercase text-yellow-200 mt-0.5 flex items-center gap-0.5">
+                            <Skull className="w-2.5 h-2.5" />
+                            <span>Boss</span>
+                          </span>
+                        ) : lvl.isCurrent ? (
                           <span className="text-[8px] font-sans font-bold tracking-tight uppercase text-stone-900 mt-0.5">
                             Play
                           </span>
-                        )}
+                        ) : null}
                       </div>
                     ) : (
                       <Lock className="w-4 h-4 text-stone-400" />
@@ -285,12 +353,53 @@ export const ItihasaLevelMap: React.FC<ItihasaLevelMapProps> = ({
                   {/* Level Sub-label */}
                   <span
                     className={`text-[9px] font-mono mt-1 px-1.5 py-0.2 rounded bg-stone-950/75 ${
-                      lvl.isCurrent ? 'text-amber-300 font-bold' : 'text-amber-200/75'
+                      lvl.isBoss
+                        ? 'text-rose-300 font-bold'
+                        : lvl.isCurrent
+                        ? 'text-amber-300 font-bold'
+                        : 'text-amber-200/75'
                     }`}
                   >
-                    Level {lvl.levelNumber}
+                    {lvl.isBoss ? `Boss ${lvl.levelNumber} (15 Qs)` : `Level ${lvl.levelNumber}`}
                   </span>
                 </div>
+
+                {/* Hidden Treasure Chest Node beside every 4th level */}
+                {lvl.hasTreasureAfter && (
+                  <button
+                    onClick={() => {
+                      if (!lvl.isUnlocked) {
+                        soundManager.playWrongAnswer();
+                        return;
+                      }
+                      soundManager.playClick();
+                      setActiveTreasureId(lvl.treasureId);
+                    }}
+                    title={
+                      missionsAndRewardsService.isTreasureCollected(lvl.treasureId)
+                        ? 'Hidden Treasure Collected!'
+                        : lvl.isUnlocked
+                        ? 'Open Hidden Treasure Challenge (+120 Gold)'
+                        : `Reach Level ${lvl.levelNumber} to unlock this Treasure Chest`
+                    }
+                    className={`absolute z-10 px-2.5 py-1.5 rounded-xl border text-[10px] font-bold flex items-center gap-1 transition shadow-lg ${
+                      lvl.xPercent >= 50 ? 'left-[10%] sm:left-[18%]' : 'right-[10%] sm:right-[18%]'
+                    } ${
+                      missionsAndRewardsService.isTreasureCollected(lvl.treasureId)
+                        ? 'bg-emerald-950/85 border-emerald-400/50 text-emerald-300'
+                        : lvl.isUnlocked
+                        ? 'bg-amber-950/90 border-yellow-400 text-yellow-200 hover:scale-105 animate-pulse'
+                        : 'bg-stone-900/75 border-stone-700 text-stone-500 opacity-60'
+                    }`}
+                  >
+                    <span className="text-sm">
+                      {missionsAndRewardsService.isTreasureCollected(lvl.treasureId) ? '✅' : '🧰'}
+                    </span>
+                    <span className="hidden sm:inline">
+                      {missionsAndRewardsService.isTreasureCollected(lvl.treasureId) ? 'Claimed' : 'Treasure'}
+                    </span>
+                  </button>
+                )}
               </div>
             );
           })}
@@ -303,10 +412,36 @@ export const ItihasaLevelMap: React.FC<ItihasaLevelMapProps> = ({
             {theme.name} Master Quest
           </h3>
           <p className="text-xs text-amber-200/80 mt-1">
-            Complete all {theme.totalLevels} levels (10 questions each) to master every historical chronicle and earn the Grand Crown of Wisdom!
+            Complete all {theme.totalLevels} levels (10 questions each, plus 15-question Boss Challenges every 10 levels) to master this realm!
           </p>
         </div>
       </main>
+
+      {/* Level Story Introduction Modal (shown for every level with 90-140 word specific narrative) */}
+      {storyPendingLevel !== null && (
+        <StoryExplorationModal
+          theme={theme}
+          levelNumber={storyPendingLevel}
+          onBeginQuest={() => launchLevelAfterStory(storyPendingLevel)}
+          onSkip={() => launchLevelAfterStory(storyPendingLevel)}
+          onClose={() => setStoryPendingLevel(null)}
+        />
+      )}
+
+      {/* Hidden Treasure Challenge Modal */}
+      {activeTreasureId && (
+        <HiddenTreasureModal
+          treasureId={activeTreasureId}
+          themeId={theme.id}
+          themeName={theme.name}
+          playerId={playerId}
+          onClose={() => setActiveTreasureId(null)}
+          onTreasureClaimed={() => {
+            setRefreshTick(t => t + 1);
+            if (onGoldUpdated) onGoldUpdated();
+          }}
+        />
+      )}
 
       {/* Bottom-Right Back Button */}
       <BottomRightBackButton onClick={handleBackClick} label="Return to Category Intro" />

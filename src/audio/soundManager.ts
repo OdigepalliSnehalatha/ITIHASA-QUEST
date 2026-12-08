@@ -845,6 +845,35 @@ class SoundManager {
     this.playTone(480, 0, 0.08, 0.15, 'sine', 300);
   }
 
+  // 13. Combo Streak (scaling sparkle pitch)
+  public playComboStreak(streak: number = 3) {
+    const base = 587.33 * Math.min(1.5, 1 + Math.max(0, streak - 2) * 0.08);
+    [1, 1.25, 1.5, 2].forEach((mult, i) => {
+      this.playTone(base * mult, i * 0.055, 0.28, 0.2, 'triangle');
+    });
+  }
+
+  // 14. Hint / Lifeline Usage (thoughtful bell shimmer)
+  public playHintUsed() {
+    this.playTone(740, 0, 0.16, 0.17, 'sine');
+    this.playTone(1108.73, 0.07, 0.26, 0.18, 'sine');
+  }
+
+  // 15. Hidden Treasure Chest Unlock
+  public playTreasureUnlock() {
+    [523.25, 659.25, 783.99, 1046.5, 1318.51, 1567.98].forEach((f, i) => {
+      this.playTone(f, i * 0.06, 0.35, 0.22, 'triangle');
+    });
+  }
+
+  // 16. Boss Challenge Start (deep resonant war drum + brass call)
+  public playBossStart() {
+    this.playTone(110, 0, 0.35, 0.3, 'triangle', 55);
+    this.playTone(110, 0.18, 0.35, 0.3, 'triangle', 55);
+    this.playTone(293.66, 0.32, 0.28, 0.24, 'sawtooth');
+    this.playTone(440.0, 0.48, 0.55, 0.24, 'triangle');
+  }
+
   // --- Legacy Cartoon Sound Effects Aliases (kept compatible) ---
   public playClick() {
     this.playTone(580, 0, 0.06, 0.13, 'sine', 360);

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { PlayerStats } from '../../types/game';
+import { ADVENTURE_THEMES } from '../../data/adventureThemes';
 import { soundManager } from '../../audio/soundManager';
 import {
   X,
@@ -231,6 +232,33 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   </div>
                 )}
               </div>
+
+              {/* Music Category Theme Selector / Tester */}
+              <div className="p-4 rounded-2xl bg-stone-950/70 border border-amber-500/20">
+                <span className="text-xs sm:text-sm font-bold text-stone-100 block mb-1">Preview Category Music Theme</span>
+                <span className="text-[10px] text-stone-400 block mb-2">Audition unique instrumental soundtracks per realm</span>
+                <div className="flex gap-2">
+                  <select
+                    defaultValue={soundManager.getPreferences().activeCategory || 'ramayana'}
+                    onChange={e => {
+                      if (stats.enableMusic) soundManager.startCategoryMusic(e.target.value);
+                    }}
+                    className="flex-1 px-3 py-2 rounded-xl bg-stone-900 border border-amber-500/30 text-amber-100 text-xs focus:outline-none"
+                  >
+                    {ADVENTURE_THEMES.map(th => (
+                      <option key={th.id} value={th.id}>
+                        {th.name}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    onClick={() => soundManager.stopCategoryMusic(true)}
+                    className="px-3 py-2 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-300 text-xs font-bold"
+                  >
+                    Stop
+                  </button>
+                </div>
+              </div>
             </div>
           )}
 
@@ -273,6 +301,33 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 >
                   {stats.showExplanations !== false ? 'ON' : 'OFF'}
                 </button>
+              </div>
+
+              {/* Question Timer Option */}
+              <div className="p-4 rounded-2xl bg-stone-950/70 border border-amber-500/20">
+                <span className="text-xs sm:text-sm font-bold text-stone-100 block mb-1">Question Countdown Timer</span>
+                <span className="text-[10px] text-stone-400 block mb-2">Time allowed per quiz question (default 25s)</span>
+                <div className="grid grid-cols-4 gap-2">
+                  {([0, 20, 25, 30] as const).map(sec => {
+                    const current = stats.questionTimerSeconds ?? 25;
+                    return (
+                      <button
+                        key={sec}
+                        onClick={() => {
+                          soundManager.playClick();
+                          onUpdateStats({ questionTimerSeconds: sec });
+                        }}
+                        className={`py-2 rounded-xl text-xs font-bold border transition ${
+                          current === sec
+                            ? 'bg-amber-500 text-stone-950 border-amber-300'
+                            : 'bg-stone-900 text-stone-400 border-stone-800 hover:text-stone-200'
+                        }`}
+                      >
+                        {sec === 0 ? 'Off' : `${sec}s`}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
 
               {/* 3D Graphics Quality */}

@@ -9,6 +9,7 @@ import { Play, Sparkles, MapPin, Star, BookOpen, CheckCircle2 } from 'lucide-rea
 interface CategoryIntroScreenProps {
   theme: AdventureThemeConfig;
   onPlay: () => void;
+  onReadStory?: () => void;
   onBack: () => void;
 }
 
@@ -17,6 +18,7 @@ const SLIDE_INTERVAL_MS = 6000; // 6 seconds per static scene
 export const CategoryIntroScreen: React.FC<CategoryIntroScreenProps> = ({
   theme,
   onPlay,
+  onReadStory,
   onBack
 }) => {
   const scenes: OpeningScene[] = themeBackgroundService.getOpeningScenes(theme.id);
@@ -138,7 +140,7 @@ export const CategoryIntroScreen: React.FC<CategoryIntroScreenProps> = ({
       <div className="flex-1 min-h-[22vh] sm:min-h-[30vh] pointer-events-none" />
 
       {/* --- BOTTOM HERO INTRODUCTION CARD --- */}
-      <div className="relative z-10 w-full max-w-6xl mx-auto px-4 sm:px-8 pb-20 sm:pb-12">
+      <div className="relative z-10 w-full max-w-6xl mx-auto px-4 sm:px-8 pb-28 sm:pb-24">
         <div className="max-w-3xl rounded-3xl bg-stone-950/80 border border-amber-500/35 backdrop-blur-xl p-6 sm:p-8 shadow-[0_20px_60px_rgba(0,0,0,0.8)]">
           {/* Category Badge */}
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-400/40 text-amber-300 text-xs font-serif font-bold uppercase tracking-wider mb-3">
@@ -190,19 +192,27 @@ export const CategoryIntroScreen: React.FC<CategoryIntroScreenProps> = ({
           </div>
 
           {/* Primary Action Controls */}
-          <div className="flex flex-wrap items-center gap-4">
+          <div className="flex flex-wrap items-center gap-3 sm:gap-4">
             <button
               onClick={handlePlayClick}
-              className="btn-royal-gold px-8 py-3.5 rounded-2xl text-sm sm:text-base font-black uppercase tracking-wider flex items-center gap-3 shadow-[0_0_28px_rgba(245,158,11,0.5)] hover:scale-[1.02] active:scale-95 transition-all"
+              className="btn-royal-gold px-7 py-3.5 rounded-2xl text-sm sm:text-base font-black uppercase tracking-wider flex items-center gap-3 shadow-[0_0_28px_rgba(245,158,11,0.5)] hover:scale-[1.02] active:scale-95 transition-all"
             >
               <Play className="w-5 h-5 fill-current" />
               <span>Play {theme.name}</span>
             </button>
 
-            <div className="flex items-center gap-1.5 text-xs text-amber-200/70 font-serif">
-              <Sparkles className="w-4 h-4 text-amber-400" />
-              <span>Opens Static Panoramic Level Map</span>
-            </div>
+            {onReadStory && (
+              <button
+                onClick={() => {
+                  soundManager.playClick();
+                  onReadStory();
+                }}
+                className="px-6 py-3.5 rounded-2xl bg-indigo-950/90 hover:bg-indigo-900 border border-indigo-400/50 text-amber-100 text-sm font-bold flex items-center gap-2.5 shadow-xl hover:scale-[1.02] active:scale-95 transition-all"
+              >
+                <BookOpen className="w-5 h-5 text-amber-300" />
+                <span>Read Story Mode (10 Chapters)</span>
+              </button>
+            )}
           </div>
         </div>
       </div>

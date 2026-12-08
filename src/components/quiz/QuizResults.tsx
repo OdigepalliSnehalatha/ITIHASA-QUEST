@@ -2,7 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { Question } from '../../types/game';
 import { Realistic3DJerry, Realistic3DTom } from '../cartoon/CartoonCharacters';
 import { themeBackgroundService } from '../../services/themeBackgroundService';
-import { Star, Award, RotateCcw, Home, BookOpen, CheckCircle, Coins, Unlock } from 'lucide-react';
+import { Star, Award, RotateCcw, Home, BookOpen, CheckCircle, Coins, Unlock, Gem } from 'lucide-react';
+import { TreasureChest } from '../../services/economyAndStateService';
 import { soundManager } from '../../audio/soundManager';
 import { BottomRightBackButton } from '../common/BottomRightBackButton';
 import confetti from 'canvas-confetti';
@@ -16,13 +17,18 @@ interface QuizResultsProps {
   totalQuestions: number;
   cheeseCollected: number;
   goldEarned: number;
+  diamondsEarned?: number;
+  chestGranted?: TreasureChest | null;
   stars: number;
+  maxCombo?: number;
+  isBossCleared?: boolean;
   nextLevelUnlocked: boolean;
   hasNextLevel: boolean;
   incorrectQuestions: Question[];
   onRetry: () => void;
   onHome: () => void;
   onNextLevel?: () => void;
+  onOpenTreasureHunt?: () => void;
 }
 
 export const QuizResults: React.FC<QuizResultsProps> = ({
@@ -33,13 +39,18 @@ export const QuizResults: React.FC<QuizResultsProps> = ({
   correctCount,
   totalQuestions,
   goldEarned,
+  diamondsEarned = 0,
+  chestGranted = null,
   stars,
+  maxCombo = 0,
+  isBossCleared = false,
   nextLevelUnlocked,
   hasNextLevel,
   incorrectQuestions,
   onRetry,
   onHome,
-  onNextLevel
+  onNextLevel,
+  onOpenTreasureHunt
 }) => {
   const wrongCount = Math.max(0, totalQuestions - correctCount);
   const percentage = totalQuestions > 0 ? Math.round((correctCount / totalQuestions) * 100) : 0;
@@ -47,9 +58,10 @@ export const QuizResults: React.FC<QuizResultsProps> = ({
   // Permanent static category panoramic background (never slideshows or changes)
   const panoramaImage = themeBackgroundService.getLevelMapPanorama(themeId);
 
-  // Subtle score count-up UI animation without moving background
+  // Subtle score count-up & treasure chest opening UI animation without moving background
   const [displayedScore, setDisplayedScore] = useState(0);
   const [displayedGold, setDisplayedGold] = useState(0);
+  const [chestOpened, setChestOpened] = useState(false);
 
   useEffect(() => {
     soundManager.startCategoryMusic(themeId);
@@ -59,15 +71,20 @@ export const QuizResults: React.FC<QuizResultsProps> = ({
       soundManager.playEarnStars(stars);
     }, 300);
 
+    const chestTimer = window.setTimeout(() => {
+      setChestOpened(true);
+      soundManager.playTreasureUnlock();
+    }, 600);
+
     const goldTimer = window.setTimeout(() => {
       if (goldEarned > 0) soundManager.playEarnGold();
-    }, 650);
+    }, 750);
 
     const unlockTimer = window.setTimeout(() => {
       if (nextLevelUnlocked && hasNextLevel) {
         soundManager.playLevelUnlocked();
       }
-    }, 950);
+    }, 1050);
 
     // Count-up animation for score and gold
     const duration = 650;
@@ -94,6 +111,7 @@ export const QuizResults: React.FC<QuizResultsProps> = ({
 
     return () => {
       clearTimeout(starTimer);
+      clearTimeout(chestTimer);
       clearTimeout(goldTimer);
       clearTimeout(unlockTimer);
       cancelAnimationFrame(rafId);
@@ -163,7 +181,7 @@ export const QuizResults: React.FC<QuizResultsProps> = ({
           </p>
 
           {/* Stars Display */}
-          <div className="flex items-center justify-center gap-3 mb-5">
+          <div className="flex items-center justify-center gap-3 mb-4">
             {[1, 2, 3].map(s => (
               <Star
                 key={s}
@@ -175,6 +193,37 @@ export const QuizResults: React.FC<QuizResultsProps> = ({
               />
             ))}
           </div>
+
+          {/* Interactive Treasure Chest Opening Reward Box */}
+          <button
+            onClick={() => {
+              setChestOpened(true);
+              soundManager.playTreasureUnlock();
+            }}
+            className={`mb-5 px-6 py-3 rounded-2xl border transition-all duration-500 flex items-center gap-3 ${
+              chestOpened
+                ? 'bg-amber-950/75 border-yellow-400/60 shadow-[0_0_24px_rgba(250,204,21,0.3)] scale-105'
+                : 'bg-stone-900/90 border-amber-500/40 animate-pulse'
+            }`}
+          >
+            <span className="text-3xl">{chestOpened ? '🪙✨🏆' : '🧰'}</span>
+            <div className="text-left">
+              <div className="text-xs font-bold text-yellow-300 uppercase tracking-wider">
+                {chestOpened ? 'Victory Treasure Opened!' : 'Tap to Open Reward Chest'}
+              </div>
+              <div className="text-[11px] text-amber-100/90">
+                +{displayedGold} Coins Earned {diamondsEarned > 0 ? `• +${diamondsEarned} 💎` : ''}
+                {maxCombo >= 2 ? ` • Best Combo: ${maxCombo}x` : ''}
+                {isBossCleared ? ' • 🐉 Boss Defeated!' : ''}
+              </div>
+              {chestGranted && (
+                <div className="text-[10px] font-bold text-cyan-300 mt-0.5 flex items-center gap-1">
+                  <Gem className="w-3 h-3" />
+                  <span>New Vault Reward Unlocked: {chestGranted.title}!</span>
+                </div>
+              )}
+            </div>
+          </button>
 
           {/* Next-Level Status Pill */}
           {hasNextLevel ? (
@@ -257,6 +306,19 @@ export const QuizResults: React.FC<QuizResultsProps> = ({
               <Home className="w-4 h-4" />
               <span>Level Map</span>
             </button>
+
+            {onOpenTreasureHunt && (
+              <button
+                onClick={() => {
+                  soundManager.playClick();
+                  onOpenTreasureHunt();
+                }}
+                className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-cyan-900/90 to-amber-900/90 hover:from-cyan-800 hover:to-amber-800 text-cyan-100 border border-cyan-400/50 flex items-center gap-2 text-sm font-bold shadow-lg transition"
+              >
+                <Gem className="w-4 h-4 text-cyan-300" />
+                <span>{chestGranted ? 'Open Earned Treasure' : 'Treasure Hunt'}</span>
+              </button>
+            )}
           </div>
         </div>
 
