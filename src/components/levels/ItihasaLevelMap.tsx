@@ -1,19 +1,23 @@
 import React, { useEffect, useRef, useMemo } from 'react';
 import { AdventureThemeConfig } from '../../data/adventureThemes';
-import { adventureProgressService, QUESTIONS_PER_LEVEL } from '../../services/adventureProgressService';
+import { adventureProgressService } from '../../services/adventureProgressService';
+import { themeBackgroundService } from '../../services/themeBackgroundService';
 import { soundManager } from '../../audio/soundManager';
-import { ArrowLeft, Star, Lock, Play, Trophy, Sparkles, CheckCircle2 } from 'lucide-react';
+import { BottomRightBackButton } from '../common/BottomRightBackButton';
+import { ArrowLeft, Star, Lock, Sparkles, CheckCircle2 } from 'lucide-react';
 
-interface CandyCrushLevelMapProps {
+interface ItihasaLevelMapProps {
   theme: AdventureThemeConfig;
   onSelectLevel: (themeId: string, levelNumber: number) => void;
   onBack: () => void;
+  onBackToThemes?: () => void;
 }
 
-export const CandyCrushLevelMap: React.FC<CandyCrushLevelMapProps> = ({
+export const ItihasaLevelMap: React.FC<ItihasaLevelMapProps> = ({
   theme,
   onSelectLevel,
-  onBack
+  onBack,
+  onBackToThemes
 }) => {
   const currentLevelNodeRef = useRef<HTMLDivElement | null>(null);
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
@@ -21,7 +25,14 @@ export const CandyCrushLevelMap: React.FC<CandyCrushLevelMapProps> = ({
   const highestUnlocked = adventureProgressService.getHighestUnlockedLevel(theme.id);
   const completedCount = adventureProgressService.getCompletedLevelsCount(theme.id);
   const totalStars = adventureProgressService.getTotalStarsForTheme(theme.id);
-  const maxPossibleStars = theme.totalLevels * 3;
+
+  // Permanent static panoramic background for this entire category (never changes across levels)
+  const panoramaImage = themeBackgroundService.getLevelMapPanorama(theme.id);
+
+  // Ensure category music continues seamlessly on the level map
+  useEffect(() => {
+    soundManager.startCategoryMusic(theme.id);
+  }, [theme.id]);
 
   // Build list of all levels for this theme (1 to theme.totalLevels)
   const levels = useMemo(() => {
@@ -32,11 +43,10 @@ export const CandyCrushLevelMap: React.FC<CandyCrushLevelMapProps> = ({
       const isCurrent = i === highestUnlocked;
       const isFinal = i === theme.totalLevels;
 
-      // Find if this level has an epic landmark attached
+      // Thematic landmark attached to this level
       const landmark = theme.landmarks.find(lm => lm.atLevel === i);
 
-      // S-curve winding path X offset (alternates smoothly left, center, right)
-      // i % 8 cycle: 0 -> 50%, 1 -> 72%, 2 -> 88%, 3 -> 72%, 4 -> 50%, 5 -> 28%, 6 -> 12%, 7 -> 28%
+      // Smooth winding S-curve offset (alternates left, center, right)
       const cycle = i % 8;
       const xPositions = [50, 72, 86, 72, 50, 28, 14, 28];
       const xPercent = xPositions[cycle];
@@ -56,7 +66,7 @@ export const CandyCrushLevelMap: React.FC<CandyCrushLevelMapProps> = ({
     return list;
   }, [theme, highestUnlocked]);
 
-  // Smoothly scroll to the current player level on initial mount
+  // Smoothly scroll to player's current unlocked level on initial load
   useEffect(() => {
     const timer = setTimeout(() => {
       if (currentLevelNodeRef.current) {
@@ -74,40 +84,51 @@ export const CandyCrushLevelMap: React.FC<CandyCrushLevelMapProps> = ({
       soundManager.playWrongAnswer();
       return;
     }
-    soundManager.playClick();
+    soundManager.playLevelStart();
     onSelectLevel(theme.id, levelNumber);
   };
 
-  return (
-    <div className={`relative w-full min-h-screen flex flex-col bg-gradient-to-b ${theme.mapBackgroundGradient} text-amber-50 select-none overflow-hidden`}>
-      {/* Dynamic Background Atmosphere */}
-      <div className="absolute inset-0 pointer-events-none opacity-20 overflow-hidden">
-        <div className="absolute -top-32 -left-32 w-96 h-96 rounded-full blur-3xl" style={{ backgroundColor: theme.pathColor }} />
-        <div className="absolute top-1/2 -right-32 w-96 h-96 rounded-full blur-3xl" style={{ backgroundColor: theme.pathColor }} />
-        <div className="absolute -bottom-32 left-1/3 w-96 h-96 rounded-full blur-3xl" style={{ backgroundColor: theme.pathColor }} />
+  const handleBackClick = () => {
+    soundManager.playBackReturn();
+    onBack();
+  };
 
-        {/* Floating Thematic Emojis */}
-        {theme.environmentElements.emojis.map((emoji, idx) => (
-          <span
-            key={idx}
-            className="absolute text-5xl opacity-15 filter blur-[1px] animate-pulse"
-            style={{
-              top: `${(idx * 16 + 10) % 90}%`,
-              left: `${(idx * 22 + 5) % 85}%`,
-              animationDelay: `${idx * 0.7}s`
-            }}
-          >
-            {emoji}
-          </span>
-        ))}
+  const handleThemesClick = () => {
+    soundManager.playBackReturn();
+    soundManager.stopCategoryMusic(true);
+    if (onBackToThemes) {
+      onBackToThemes();
+    } else {
+      onBack();
+    }
+  };
+
+  return (
+    <div
+      className="relative w-screen min-h-screen flex flex-col text-amber-50 select-none overflow-x-hidden bg-stone-950"
+      style={{ width: '100vw', minHeight: '100dvh' }}
+    >
+      {/* PERMANENT STATIC PANORAMIC BACKGROUND (Fixed, never rotates, never changes per level) */}
+      <div className="fixed inset-0 z-0 pointer-events-none bg-stone-950">
+        {panoramaImage && (
+          <img
+            src={panoramaImage}
+            alt=""
+            aria-hidden="true"
+            className="w-full h-full object-cover"
+            draggable={false}
+          />
+        )}
+        {/* Readability Overlay: Keeps panoramic world visible while making level nodes & paths clear */}
+        <div className="absolute inset-0 bg-gradient-to-b from-stone-950/75 via-stone-950/55 to-stone-950/85" />
       </div>
 
       {/* --- TOP FIXED ADVENTURE HUD --- */}
-      <header className="sticky top-0 z-40 w-full backdrop-blur-md bg-stone-950/80 border-b border-amber-500/20 px-4 py-3 shadow-2xl">
+      <header className="sticky top-0 z-40 w-full backdrop-blur-md bg-stone-950/80 border-b border-amber-500/30 px-4 py-3 pr-32 sm:pr-36 shadow-2xl">
         <div className="max-w-4xl mx-auto flex items-center justify-between gap-3">
-          {/* Back Button */}
+          {/* Quick Return to 11 Themes */}
           <button
-            onClick={onBack}
+            onClick={handleThemesClick}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 text-amber-300 border border-amber-500/30 text-xs font-serif font-bold transition shadow-md active:scale-95"
           >
             <ArrowLeft className="w-4 h-4" />
@@ -121,7 +142,7 @@ export const CandyCrushLevelMap: React.FC<CandyCrushLevelMapProps> = ({
             </span>
             <div className="flex flex-col items-start sm:items-center">
               <h1 className="font-serif text-base sm:text-lg font-black text-gold-gradient tracking-wide leading-tight">
-                {theme.name}
+                {theme.name.toUpperCase()} – LEVEL MAP
               </h1>
               <span className="text-[10px] text-amber-300/80 font-mono">
                 Level {highestUnlocked} of {theme.totalLevels} • 10 Qs / Level
@@ -143,21 +164,21 @@ export const CandyCrushLevelMap: React.FC<CandyCrushLevelMapProps> = ({
         </div>
       </header>
 
-      {/* --- SCROLLABLE WINDING CANDY CRUSH LEVEL MAP --- */}
+      {/* --- SCROLLABLE WINDING ITIHASA ADVENTURE PATH --- */}
       <main
         ref={scrollContainerRef}
-        className="flex-1 w-full max-w-2xl mx-auto px-4 py-8 relative overflow-y-auto scroll-smooth"
+        className="flex-1 w-full max-w-2xl mx-auto px-4 py-8 pb-24 relative z-10 overflow-y-auto scroll-smooth"
       >
         {/* Intro Theme Header Banner */}
-        <div className="text-center mb-8 pb-4 border-b border-amber-500/20">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-400/30 text-[11px] font-serif font-bold text-amber-300 mb-2">
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>Candy Crush-Style Winding Adventure Map</span>
+        <div className="text-center mb-8 pb-4 border-b border-amber-500/25 bg-stone-950/60 backdrop-blur-md rounded-2xl p-4 shadow-xl">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-400/30 text-[11px] font-serif font-bold text-amber-300 mb-2">
+            <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+            <span>Itihasa Sacred Adventure Path</span>
           </div>
-          <p className="text-xs text-amber-200/80 max-w-md mx-auto">
+          <p className="text-xs text-amber-100/90 max-w-md mx-auto leading-relaxed">
             {theme.description}
           </p>
-          <div className="flex items-center justify-center gap-4 mt-2 text-[10px] text-amber-400/70 font-mono">
+          <div className="flex items-center justify-center gap-4 mt-2 text-[10px] text-amber-300/85 font-mono">
             <span>{theme.totalQuestions} Questions</span>
             <span>•</span>
             <span>{theme.totalLevels} Adventure Levels</span>
@@ -189,11 +210,11 @@ export const CandyCrushLevelMap: React.FC<CandyCrushLevelMapProps> = ({
                       y1="0"
                       x2={`${nextLvl.xPercent}%`}
                       y2="100%"
-                      stroke={lvl.isCompleted ? '#F59E0B' : '#475569'}
-                      strokeWidth={lvl.isCompleted ? '4' : '2'}
-                      strokeDasharray={lvl.isCompleted ? 'none' : '4 4'}
+                      stroke={lvl.isCompleted ? '#F59E0B' : '#94A3B8'}
+                      strokeWidth={lvl.isCompleted ? '4' : '2.5'}
+                      strokeDasharray={lvl.isCompleted ? 'none' : '5 5'}
                       strokeLinecap="round"
-                      opacity={lvl.isCompleted ? 0.8 : 0.4}
+                      opacity={lvl.isCompleted ? 0.9 : 0.5}
                     />
                   </svg>
                 )}
@@ -203,9 +224,9 @@ export const CandyCrushLevelMap: React.FC<CandyCrushLevelMapProps> = ({
                   className="absolute z-10 -translate-x-1/2 flex flex-col items-center"
                   style={{ left: `${lvl.xPercent}%` }}
                 >
-                  {/* Landmark Banner Pin (if this level represents a major landmark) */}
+                  {/* Thematic Landmark Pin */}
                   {lvl.landmark && (
-                    <div className="absolute -top-7 whitespace-nowrap px-2 py-0.5 rounded-full bg-stone-900/90 border border-amber-400/40 shadow-lg text-[9px] font-serif font-bold text-amber-300 flex items-center gap-1 animate-bounce">
+                    <div className="absolute -top-7 whitespace-nowrap px-2.5 py-0.5 rounded-full bg-stone-900/95 border border-amber-400/50 shadow-lg text-[9px] font-serif font-bold text-amber-300 flex items-center gap-1">
                       <span>{lvl.landmark.emoji}</span>
                       <span>{lvl.landmark.title}</span>
                     </div>
@@ -230,15 +251,14 @@ export const CandyCrushLevelMap: React.FC<CandyCrushLevelMapProps> = ({
                   {/* Circular Level Node Button */}
                   <button
                     onClick={() => handleLevelClick(lvl.levelNumber, lvl.isUnlocked)}
-                    disabled={!lvl.isUnlocked}
                     className={`relative rounded-full flex items-center justify-center font-mono font-bold transition-all duration-300 select-none ${
                       lvl.isCurrent
-                        ? 'w-14 h-14 sm:w-16 sm:h-16 bg-gradient-to-br from-amber-400 via-amber-500 to-yellow-600 text-stone-950 shadow-[0_0_24px_rgba(245,158,11,0.8)] scale-110 ring-4 ring-yellow-300/60 animate-pulse'
+                        ? 'w-14 h-14 sm:w-16 sm:h-16 bg-gradient-to-br from-amber-400 via-yellow-500 to-amber-600 text-stone-950 shadow-[0_0_26px_rgba(245,158,11,0.9)] scale-110 ring-4 ring-yellow-300/60 animate-pulse'
                         : lvl.isCompleted
                         ? 'w-12 h-12 sm:w-14 sm:h-14 bg-gradient-to-br from-amber-600 to-amber-800 text-amber-100 border-2 border-amber-300/80 shadow-lg hover:scale-105 active:scale-95'
                         : lvl.isUnlocked
                         ? 'w-12 h-12 sm:w-14 sm:h-14 bg-gradient-to-br from-slate-700 to-slate-900 text-amber-200 border-2 border-amber-500/40 shadow-md hover:scale-105 active:scale-95'
-                        : 'w-11 h-11 sm:w-12 sm:h-12 bg-stone-900/80 text-stone-500 border border-stone-700/50 cursor-not-allowed opacity-50'
+                        : 'w-11 h-11 sm:w-12 sm:h-12 bg-stone-900/85 text-stone-400 border border-stone-600/60 cursor-not-allowed opacity-75'
                     }`}
                   >
                     {lvl.isUnlocked ? (
@@ -251,7 +271,7 @@ export const CandyCrushLevelMap: React.FC<CandyCrushLevelMapProps> = ({
                         )}
                       </div>
                     ) : (
-                      <Lock className="w-4 h-4 text-stone-500" />
+                      <Lock className="w-4 h-4 text-stone-400" />
                     )}
 
                     {/* Final Mastery Crown on last level */}
@@ -263,7 +283,11 @@ export const CandyCrushLevelMap: React.FC<CandyCrushLevelMapProps> = ({
                   </button>
 
                   {/* Level Sub-label */}
-                  <span className={`text-[9px] font-mono mt-1 ${lvl.isCurrent ? 'text-amber-300 font-bold' : 'text-amber-200/50'}`}>
+                  <span
+                    className={`text-[9px] font-mono mt-1 px-1.5 py-0.2 rounded bg-stone-950/75 ${
+                      lvl.isCurrent ? 'text-amber-300 font-bold' : 'text-amber-200/75'
+                    }`}
+                  >
                     Level {lvl.levelNumber}
                   </span>
                 </div>
@@ -273,16 +297,19 @@ export const CandyCrushLevelMap: React.FC<CandyCrushLevelMapProps> = ({
         </div>
 
         {/* Final Celebration Banner at End of Path */}
-        <div className="mt-12 text-center p-6 rounded-2xl bg-stone-950/80 border border-amber-500/30 max-w-md mx-auto shadow-2xl">
-          <div className="text-4xl mb-2 animate-bounce">🏆</div>
+        <div className="mt-12 text-center p-6 rounded-2xl bg-stone-950/85 border border-amber-500/30 max-w-md mx-auto shadow-2xl">
+          <div className="text-4xl mb-2">🏆</div>
           <h3 className="font-serif text-lg font-bold text-gold-gradient">
             {theme.name} Master Quest
           </h3>
-          <p className="text-xs text-amber-200/70 mt-1">
+          <p className="text-xs text-amber-200/80 mt-1">
             Complete all {theme.totalLevels} levels (10 questions each) to master every historical chronicle and earn the Grand Crown of Wisdom!
           </p>
         </div>
       </main>
+
+      {/* Bottom-Right Back Button */}
+      <BottomRightBackButton onClick={handleBackClick} label="Return to Category Intro" />
     </div>
   );
 };

@@ -1,5 +1,5 @@
 // ITIHASA QUEST — Adventure Level Progress Service
-// Manages Candy Crush-style level unlocking, stars, and scores across all 11 themes.
+// Manages authentic level progression, stars, and scores across all 11 themes.
 // Persists permanently in localStorage under 'itihasa_adventure_progress_v4'.
 
 export const QUESTIONS_PER_LEVEL = 10;

@@ -1,6 +1,7 @@
 // ITIHASA QUEST — Official 11 Adventure Themes Registry
 // Each theme is a completely separate adventure with its own level map,
 // unique environment illustrations, background styling, and verified question bank.
+// No unrelated animals or generic filler images!
 
 import { ACTUAL_CATEGORY_COUNTS } from './questions/bankLoader';
 import { QUESTIONS_PER_LEVEL } from '../services/adventureProgressService';
@@ -39,7 +40,7 @@ export const ADVENTURE_THEMES: AdventureThemeConfig[] = [
   {
     id: 'ramayana',
     name: 'Ramayana',
-    subtitle: 'The Sacred Epic of Sri Rama & Dharma',
+    subtitle: 'Epic of Dharma, Sri Rama & the Journey to Lanka',
     description: 'Ayodhya palace, Panchavati forest, golden deer, ocean bridge of Rama Setu & the golden citadel of Lanka.',
     categoryFileKey: 'ramayana',
     icon: '🏹',
@@ -68,11 +69,11 @@ export const ADVENTURE_THEMES: AdventureThemeConfig[] = [
   {
     id: 'mahabharata',
     name: 'Mahabharata',
-    subtitle: 'The Great Epic of Kurukshetra & Bhagavad Gita',
+    subtitle: 'Kurukshetra Battlefield, Krishna’s Chariot & Bhagavad Gita',
     description: 'Hastinapura, Indraprastha, divine chariot of Krishna & Arjuna, Gandiva bow & eternal wisdom of the Gita.',
     categoryFileKey: 'mahabharata',
-    icon: '🦚',
-    heroEmoji: '🦚',
+    icon: '🛞',
+    heroEmoji: '🛞',
     totalQuestions: ACTUAL_CATEGORY_COUNTS.mahabharata || 620,
     totalLevels: Math.ceil((ACTUAL_CATEGORY_COUNTS.mahabharata || 620) / QUESTIONS_PER_LEVEL), // 62 levels
     accentGradient: 'from-indigo-600/30 via-blue-600/20 to-amber-950/50',
@@ -86,12 +87,12 @@ export const ADVENTURE_THEMES: AdventureThemeConfig[] = [
       { atLevel: 25, title: 'Kamyaka Forest Exile', emoji: '🏕️', description: 'Years of spiritual preparation and penance' },
       { atLevel: 40, title: 'The Gita Revealed on the Chariot', emoji: '📜', description: 'Bhagavan Krishna reveals eternal wisdom to Arjuna' },
       { atLevel: 55, title: 'Eighteen Days of Kurukshetra', emoji: '⚔️', description: 'The righteous struggle upholding universal Dharma' },
-      { atLevel: 62, title: 'Sudarshana Cosmic Victory', emoji: '🦚', description: 'Restoration of righteous sovereign rule' }
+      { atLevel: 62, title: 'Sudarshana Cosmic Victory', emoji: '☸️', description: 'Restoration of righteous sovereign rule' }
     ],
     environmentElements: {
       title: 'Kurukshetra & Celestial Kingdoms',
       description: 'Chariots, Sudarshana Chakra, Gandiva bow, conch shells & Gita scrolls',
-      emojis: ['🦚', '🛞', '🏹', '📜', '🐚', '⚔️']
+      emojis: ['🛞', '☸️', '🏹', '📜', '🐚', '⚔️']
     }
   },
   {
@@ -100,8 +101,8 @@ export const ADVENTURE_THEMES: AdventureThemeConfig[] = [
     subtitle: 'Indus Valley, Vedic Age, Mauryan & Gupta Golden Age',
     description: 'Harappa, Mohenjo-daro, Ashoka the Great, Sarnath Lion Capital, Nalanda & Gupta arts and metallurgy.',
     categoryFileKey: 'ancient_history',
-    icon: '🐂',
-    heroEmoji: '🐂',
+    icon: '🏛️',
+    heroEmoji: '🏛️',
     totalQuestions: ACTUAL_CATEGORY_COUNTS.ancient_history || 615,
     totalLevels: Math.ceil((ACTUAL_CATEGORY_COUNTS.ancient_history || 615) / QUESTIONS_PER_LEVEL), // 62 levels
     accentGradient: 'from-amber-700/30 via-stone-700/20 to-stone-950/50',
@@ -110,7 +111,7 @@ export const ADVENTURE_THEMES: AdventureThemeConfig[] = [
     pathColor: '#D97706',
     glowColor: 'rgba(217, 119, 6, 0.4)',
     landmarks: [
-      { atLevel: 1, title: 'Great Bath of Mohenjo-daro', emoji: '🏺', description: 'Advanced urban planning of Harappan civilization' },
+      { atLevel: 1, title: 'Great Bath of Mohenjo-daro', emoji: '🏛️', description: 'Advanced urban planning of Harappan civilization' },
       { atLevel: 15, title: 'Dockyard of Lothal', emoji: '⚓', description: 'World’s earliest known maritime tidal dock' },
       { atLevel: 30, title: 'Pataliputra Mauryan Capital', emoji: '🦁', description: 'Empire of Chandragupta & Chanakya' },
       { atLevel: 45, title: 'Sarnath Lion Capital of Ashoka', emoji: '🏛️', description: 'Edicts of peace, Dhamma and universal compassion' },
@@ -118,8 +119,8 @@ export const ADVENTURE_THEMES: AdventureThemeConfig[] = [
     ],
     environmentElements: {
       title: 'Indus Cities & Ashokan Monoliths',
-      description: 'Terracotta seals, polished sandstone pillars, Buddhist stupas & bronze art',
-      emojis: ['🐂', '🦁', '🪙', '🏺', '🏛️', '⚓']
+      description: 'Terracotta architecture, polished sandstone pillars, Buddhist stupas & bronze art',
+      emojis: ['🏛️', '🦁', '🪙', '🏺', '🏛️', '⚓']
     }
   },
   {
@@ -209,11 +210,11 @@ export const ADVENTURE_THEMES: AdventureThemeConfig[] = [
   {
     id: 'culture_heritage',
     name: 'Indian Culture & Heritage',
-    subtitle: 'Classical Dances, Ragas, Gopurams, Rangoli & Festivals',
+    subtitle: 'Classical Dances, Temple Gopurams, Ragas & Festivals',
     description: 'Bharatanatyam, Kathakali, sitar ragas, temple sculptures, Diwali lights & UNESCO World Heritage Sites.',
     categoryFileKey: 'culture_heritage',
-    icon: '🪔',
-    heroEmoji: '🪔',
+    icon: '🛕',
+    heroEmoji: '🛕',
     totalQuestions: ACTUAL_CATEGORY_COUNTS.culture_heritage || 615,
     totalLevels: Math.ceil((ACTUAL_CATEGORY_COUNTS.culture_heritage || 615) / QUESTIONS_PER_LEVEL), // 62 levels
     accentGradient: 'from-teal-600/30 via-emerald-600/20 to-amber-950/50',
@@ -226,12 +227,12 @@ export const ADVENTURE_THEMES: AdventureThemeConfig[] = [
       { atLevel: 15, title: 'Nataraja Cosmic Dance of Shiva', emoji: '🎭', description: 'Rhythm of creation, preservation and dissolution' },
       { atLevel: 30, title: 'Carnatic & Hindustani Sitar Ragas', emoji: '🪕', description: 'Seven sacred Swaras and melodic ragas of Bharat' },
       { atLevel: 45, title: 'Dravidian Temple Gopurams', emoji: '🛕', description: 'Granite sculptures preserving millennia of iconography' },
-      { atLevel: 62, title: 'UNESCO Living World Heritage', emoji: '🦚', description: 'Cultural treasure trove recognized across the world' }
+      { atLevel: 62, title: 'UNESCO Living World Heritage', emoji: '🛕', description: 'Cultural treasure trove recognized across the world' }
     ],
     environmentElements: {
       title: 'Living Traditions & Classical Arts',
-      description: 'Diya lamps, Kathakali masks, brass Ghungroo bells, Temple towers & Peacock silks',
-      emojis: ['🪔', '🎭', '🪕', '🛕', '🦚', '🩰']
+      description: 'Diya lamps, Kathakali masks, brass Ghungroo bells, Temple towers',
+      emojis: ['🛕', '🪔', '🎭', '🪕', '🩰', '🕯️']
     }
   },
   {
@@ -293,11 +294,11 @@ export const ADVENTURE_THEMES: AdventureThemeConfig[] = [
   {
     id: 'world_history',
     name: 'World History & Civilizations',
-    subtitle: 'Pyramids of Giza, Greece, Rome, Great Wall of China & Silk Road',
+    subtitle: 'Pyramids of Giza, Greece, Rome, the Great Wall & World Heritage',
     description: 'Mesopotamia, Pharaohs of Egypt, Parthenon of Athens, Colosseum of Rome & global cultural milestones.',
     categoryFileKey: 'world_history',
-    icon: '🏛️',
-    heroEmoji: '🏛️',
+    icon: '🔺',
+    heroEmoji: '🔺',
     totalQuestions: ACTUAL_CATEGORY_COUNTS.world_history || 615,
     totalLevels: Math.ceil((ACTUAL_CATEGORY_COUNTS.world_history || 615) / QUESTIONS_PER_LEVEL), // 62 levels
     accentGradient: 'from-purple-600/30 via-indigo-600/20 to-amber-950/50',
@@ -315,7 +316,7 @@ export const ADVENTURE_THEMES: AdventureThemeConfig[] = [
     environmentElements: {
       title: 'Wonders of the Ancient World',
       description: 'Pyramids of Egypt, Roman arches, Greek marble pillars, navigational astrolabes',
-      emojis: ['🏛️', '🔺', '🧱', '🧭', '🏺', '🛡️']
+      emojis: ['🔺', '🏛️', '🧱', '🧭', '🏺', '🛡️']
     }
   },
   {
@@ -342,7 +343,7 @@ export const ADVENTURE_THEMES: AdventureThemeConfig[] = [
     ],
     environmentElements: {
       title: 'Constitutional Hall & National Symbols',
-      description: 'Constitution book, Parliament dome, Ashoka Chakra, Royal Bengal Tiger & Lotus',
+      description: 'Constitution book, Parliament dome, Ashoka Chakra, State Emblem & Scales of Justice',
       emojis: ['🦁', '📜', '🏛️', '⚖️', '🗺️', '🇮🇳']
     }
   }

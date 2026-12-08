@@ -3,6 +3,7 @@ import { ADVENTURE_THEMES, AdventureThemeConfig } from '../../data/adventureThem
 import { adventureProgressService } from '../../services/adventureProgressService';
 import { soundManager } from '../../audio/soundManager';
 import { Sparkles, MapPin, ChevronRight, Star, Trophy, BookOpen, ShieldCheck } from 'lucide-react';
+import { BottomRightBackButton } from '../common/BottomRightBackButton';
 
 interface ThemeSelectScreenProps {
   onSelectTheme: (theme: AdventureThemeConfig) => void;
@@ -17,7 +18,7 @@ export const ThemeSelectScreen: React.FC<ThemeSelectScreenProps> = ({
   const totalGameLevels = ADVENTURE_THEMES.reduce((acc, t) => acc + t.totalLevels, 0);
 
   const handleCardClick = (theme: AdventureThemeConfig) => {
-    soundManager.playClick();
+    soundManager.playCategoryClick();
     onSelectTheme(theme);
   };
 
@@ -37,7 +38,7 @@ export const ThemeSelectScreen: React.FC<ThemeSelectScreenProps> = ({
             Select Your Adventure Theme
           </h2>
           <p className="text-xs sm:text-sm text-amber-200/80 leading-relaxed max-w-2xl">
-            Choose any of the 11 grand historical themes to enter its dedicated <strong>Candy Crush-style Level Map</strong>. Every level contains <strong>exactly 10 questions</strong> with permanent no-repeat tracking.
+            Choose any of the 11 grand historical themes to enter its dedicated <strong>Adventure Level Map</strong>. Every level contains <strong>exactly 10 questions</strong> with permanent no-repeat tracking.
           </p>
         </div>
 
@@ -118,11 +119,11 @@ export const ThemeSelectScreen: React.FC<ThemeSelectScreenProps> = ({
                   </div>
                 </div>
 
-                {/* Enter Adventure Map CTA */}
+                {/* Enter Category Story & Adventure CTA */}
                 <div className="flex items-center justify-between pt-2 text-xs text-amber-300 font-bold group-hover:text-amber-100 transition">
                   <span className="flex items-center gap-1.5">
                     <MapPin className="w-3.5 h-3.5" />
-                    <span>Open Level Map</span>
+                    <span>Explore Realm</span>
                   </span>
                   <div className="w-7 h-7 rounded-full bg-amber-500/20 border border-amber-400/40 flex items-center justify-center group-hover:bg-amber-500 group-hover:text-stone-950 transition">
                     <ChevronRight className="w-4 h-4 group-hover:translate-x-0.5 transition" />
@@ -136,14 +137,26 @@ export const ThemeSelectScreen: React.FC<ThemeSelectScreenProps> = ({
 
       {/* Return to Main Menu Button */}
       {onBack && (
-        <div className="flex justify-center mt-4">
-          <button
-            onClick={onBack}
-            className="px-6 py-2.5 rounded-xl bg-slate-900 border border-amber-500/40 text-amber-200 text-xs font-serif font-bold hover:bg-slate-800 transition active:scale-95 shadow-md"
-          >
-            ← Return to Main Menu
-          </button>
-        </div>
+        <>
+          <div className="flex justify-center mt-4">
+            <button
+              onClick={() => {
+                soundManager.playBackReturn();
+                onBack();
+              }}
+              className="px-6 py-2.5 rounded-xl bg-slate-900 border border-amber-500/40 text-amber-200 text-xs font-serif font-bold hover:bg-slate-800 transition active:scale-95 shadow-md"
+            >
+              ← Return to Main Menu
+            </button>
+          </div>
+          <BottomRightBackButton
+            onClick={() => {
+              soundManager.playBackReturn();
+              onBack();
+            }}
+            label="Return to Main Menu"
+          />
+        </>
       )}
     </div>
   );

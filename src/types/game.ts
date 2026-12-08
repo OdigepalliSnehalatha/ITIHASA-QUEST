@@ -89,6 +89,9 @@ export interface Achievement {
 
 export interface PlayerStats {
   playerName: string;
+  email?: string;
+  googleId?: string;
+  avatar?: string;
   totalScore: number;
   cheeseCount: number;
   goldCoins: number;
@@ -111,4 +114,8 @@ export interface PlayerStats {
   enableSound: boolean;
   enableMusic: boolean;
   quality3D: 'high' | 'medium' | 'low';
+  enableAnimations?: boolean;
+  enableReactions?: boolean;
+  showExplanations?: boolean;
+  highContrast?: boolean;
 }

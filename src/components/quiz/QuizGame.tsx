@@ -1,12 +1,17 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Question } from '../../types/game';
-import { ExactJerryBeside, ExactTomBeside, ExactFightingReaction } from '../cartoon/CartoonCharacters';
+import { ExactJerryBeside, ExactTomBeside, EncouragingLearningReaction } from '../cartoon/CartoonCharacters';
 import { CategoryThemeBackground } from './CategoryThemeBackground';
 import { resolveCategoryTheme } from '../../data/categoryThemes';
 import { soundManager } from '../../audio/soundManager';
 import { questionHistoryService } from '../../services/questionHistoryService';
+import { playerProgressService } from '../../services/playerProgressService';
+import { BottomRightBackButton } from '../common/BottomRightBackButton';
 import { HelpCircle, ChevronRight, Award, Sparkles, Star, ArrowLeft } from 'lucide-react';
 import confetti from 'canvas-confetti';
+
+const PRAISE_CORRECT = ['Excellent! ✨', 'Great Job! 🌟', 'Brilliant! 🎯', 'Wonderful! 👑', 'Superb! 💫'];
+const PRAISE_WRONG = ['Good Try! 🌱', 'Keep Learning! 📖', 'Almost There! 💫', 'Valuable Effort! 🌿'];
 
 interface QuizGameProps {
   questions: Question[];
@@ -18,6 +23,7 @@ interface QuizGameProps {
     correctCount: number;
     score: number;
     cheeseCollected: number;
+    goldEarned: number;
     incorrectQuestions: Question[];
     stars: number;
   }) => void;
@@ -46,8 +52,8 @@ export const QuizGame: React.FC<QuizGameProps> = ({
   const [consecutiveWrong, setConsecutiveWrong] = useState<number>(0);
   const [incorrectList, setIncorrectList] = useState<Question[]>([]);
 
-  // Animation state: 'idle' | 'correct' | 'wrong_single' | 'three_wrong_fight'
-  const [animationState, setAnimationState] = useState<'idle' | 'correct' | 'wrong_single' | 'three_wrong_fight'>('idle');
+  // Animation state: 'idle' | 'correct' | 'wrong_single' | 'three_wrong_react'
+  const [animationState, setAnimationState] = useState<'idle' | 'correct' | 'wrong_single' | 'three_wrong_react'>('idle');
 
   const currentQ = questions[currentIndex];
   const timerRef = useRef<number[]>([]);
@@ -58,8 +64,11 @@ export const QuizGame: React.FC<QuizGameProps> = ({
   };
 
   useEffect(() => {
+    if (themeId) {
+      soundManager.startCategoryMusic(themeId);
+    }
     return () => clearTimers();
-  }, []);
+  }, [themeId]);
 
   // Mark question as shown in permanent history
   useEffect(() => {
@@ -92,14 +101,14 @@ export const QuizGame: React.FC<QuizGameProps> = ({
     clearTimers();
     setSelectedOption(option);
     setHasAnswered(true);
-    soundManager.playClick();
+    soundManager.playAnswerSelect();
 
     const correct = option.trim().toLowerCase() === String(currentQ.correctAnswer).trim().toLowerCase();
     setIsCorrect(correct);
     questionHistoryService.recordAnswerAttempt(currentQ.id, correct, option);
 
     if (correct) {
-      // ===== CORRECT ANSWER (Animation 2: Jerry Celebrates happily, Tom smiles) =====
+      // ===== CORRECT ANSWER =====
       const pts = currentQ.points || 100;
       setScore(prev => prev + pts);
       setCheeseCount(prev => prev + 1);
@@ -108,7 +117,10 @@ export const QuizGame: React.FC<QuizGameProps> = ({
       setConsecutiveWrong(0);
 
       setAnimationState('correct');
-      soundManager.playCheeseEat();
+      const soundTimer = window.setTimeout(() => {
+        soundManager.playCorrectAnswer();
+      }, 60);
+      timerRef.current.push(soundTimer);
 
       confetti({
         particleCount: 35,
@@ -129,21 +141,24 @@ export const QuizGame: React.FC<QuizGameProps> = ({
       setConsecutiveWrong(newWrongStreak);
       setIncorrectList(prev => [...prev, currentQ]);
 
+      const wrongTimer = window.setTimeout(() => {
+        soundManager.playWrongAnswer();
+      }, 60);
+      timerRef.current.push(wrongTimer);
+
       if (newWrongStreak >= 3) {
-        // Animation 3: Three Consecutive Wrong Answers -> EXACT SUPPLIED FIGHTING REFERENCE IMAGE
-        setAnimationState('three_wrong_fight');
-        soundManager.playSlipWhistle();
-        soundManager.playMalletHit();
+        // Three Consecutive Wrong Answers -> Characters disappear completely, encouraging message appears
+        setAnimationState('three_wrong_react');
 
         const t1 = window.setTimeout(() => {
           setAnimationState('idle');
-        }, 5000);
+          setConsecutiveWrong(0);
+        }, 3500);
         timerRef.current.push(t1);
 
       } else {
         // Single wrong answer (subtle comic reaction without the fighting image)
         setAnimationState('wrong_single');
-        soundManager.playSlipWhistle();
 
         const t1 = window.setTimeout(() => {
           setAnimationState('idle');
@@ -172,11 +187,25 @@ export const QuizGame: React.FC<QuizGameProps> = ({
       else if (ratio >= 0.5) stars = 2;
 
       soundManager.playLevelComplete();
+
+      // Record to master player progress service
+      const progressResult = playerProgressService.recordQuizCompletion({
+        themeId: themeId || currentQ.category,
+        themeName,
+        levelNumber,
+        score,
+        correctCount,
+        wrongCount: totalQ - correctCount,
+        totalQuestions: totalQ,
+        mode: 'adventure'
+      });
+
       onFinishQuiz({
         totalQuestions: totalQ,
         correctCount,
         score,
         cheeseCollected: cheeseCount,
+        goldEarned: progressResult.goldAwarded,
         incorrectQuestions: incorrectList,
         stars
       });
@@ -184,10 +213,10 @@ export const QuizGame: React.FC<QuizGameProps> = ({
   };
 
   return (
-    <CategoryThemeBackground theme={theme} matchedIllustration={matchedIllustration}>
-      <div className="w-full max-w-5xl mx-auto flex flex-col gap-3 animate-fadeIn pb-6 select-none">
+    <CategoryThemeBackground theme={theme} matchedIllustration={matchedIllustration} levelNumber={levelNumber}>
+      <div className="w-full max-w-5xl mx-auto flex flex-col gap-3 animate-fadeIn pb-6 pt-10 sm:pt-2 select-none">
         {/* --- TOP ADVENTURE STATUS BAR --- */}
-        <div className="flex items-center justify-between gap-3 px-4 py-2.5 rounded-2xl gold-card shadow-xl backdrop-blur-md">
+        <div className="flex items-center justify-between gap-3 px-4 py-2.5 pr-32 sm:pr-36 rounded-2xl gold-card shadow-xl backdrop-blur-md">
           {/* Back & Level Indicator */}
           <div className="flex items-center gap-3">
             <button
@@ -240,23 +269,26 @@ export const QuizGame: React.FC<QuizGameProps> = ({
         {/* --- MAIN QUESTION STAGE WITH CHARACTERS FLANKING BESIDE THE QUESTION --- */}
         {/* ========================================================================= */}
         <div className="w-full flex items-center justify-between gap-2 sm:gap-4">
-          {/* LEFT FLANK: JERRY STANDING BESIDE QUESTION */}
-          <div className="hidden sm:flex flex-col items-center justify-center shrink-0 w-16">
-            <ExactJerryBeside
+          {/* LEFT FLANK: CUTE CAT BESIDE QUESTION (NO labels, vanishes on 3 wrong) */}
+          <div className="hidden sm:flex flex-col items-center justify-center shrink-0 w-20">
+            <ExactTomBeside
               pose={animationState === 'correct' ? 'celebrate' : animationState === 'wrong_single' ? 'wrong_react' : 'idle'}
+              hidden={animationState === 'three_wrong_react'}
             />
           </div>
 
           {/* CENTER: CLEAN, READABLE QUESTION CARD */}
           <div className="flex-1 gold-card p-4 sm:p-6 relative overflow-hidden flex flex-col justify-between shadow-2xl">
-            {/* Mobile characters in header if small screen */}
+            {/* Mobile characters in header if small screen (Cat Left, Mouse Right) */}
             <div className="flex sm:hidden items-center justify-between pb-2 mb-2 border-b border-amber-500/20">
-              <ExactJerryBeside
-                pose={animationState === 'correct' ? 'celebrate' : 'idle'}
+              <ExactTomBeside
+                pose={animationState === 'correct' ? 'celebrate' : animationState === 'wrong_single' ? 'wrong_react' : 'idle'}
+                hidden={animationState === 'three_wrong_react'}
               />
               <span className="text-[10px] text-amber-300/70 font-mono">Level {levelNumber}</span>
-              <ExactTomBeside
-                pose={animationState === 'correct' ? 'celebrate' : 'idle'}
+              <ExactJerryBeside
+                pose={animationState === 'correct' ? 'celebrate' : animationState === 'wrong_single' ? 'wrong_react' : 'idle'}
+                hidden={animationState === 'three_wrong_react'}
               />
             </div>
 
@@ -318,17 +350,22 @@ export const QuizGame: React.FC<QuizGameProps> = ({
 
             {/* Answer Explanation Box on Answer Selected */}
             {hasAnswered && (
-              <div className="mt-2 p-3.5 rounded-xl bg-black/60 border border-amber-500/30 animate-fadeIn">
-                <div className="flex items-center justify-between gap-2 mb-1.5">
-                  <div className="flex items-center gap-2">
+              <div className="mt-2 p-3.5 rounded-xl bg-black/75 border border-amber-500/35 animate-fadeIn">
+                <div className="flex items-center justify-between gap-2 mb-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     {isCorrect ? (
-                      <span className="text-[11px] font-black px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
-                        ✨ Correct Answer!
+                      <span className="text-xs font-black px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/50 shadow">
+                        {PRAISE_CORRECT[currentIndex % PRAISE_CORRECT.length]}
                       </span>
                     ) : (
-                      <span className="text-[11px] font-black px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/40">
-                        💡 Historical Insight
-                      </span>
+                      <>
+                        <span className="text-xs font-black px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/50">
+                          {PRAISE_WRONG[currentIndex % PRAISE_WRONG.length]}
+                        </span>
+                        <span className="text-[11px] font-bold text-emerald-300 bg-emerald-950/60 px-2 py-0.5 rounded-md border border-emerald-500/30">
+                          Answer: {String(currentQ.correctAnswer)}
+                        </span>
+                      </>
                     )}
                   </div>
                   <button
@@ -373,23 +410,28 @@ export const QuizGame: React.FC<QuizGameProps> = ({
               </div>
             )}
 
-            {/* ========================================================================= */}
-            {/* --- ANIMATION 3: THREE CONSECUTIVE WRONG ANSWERS FIGHTING IMAGE --- */}
-            {/* Shows ONLY when player reaches 3 consecutive wrong answers! */}
-            {/* ========================================================================= */}
-            {animationState === 'three_wrong_fight' && (
-              <ExactFightingReaction />
+            {/* THREE CONSECUTIVE WRONG ANSWERS: Both characters disappear, encouraging message shown */}
+            {animationState === 'three_wrong_react' && (
+              <EncouragingLearningReaction />
             )}
           </div>
 
-          {/* RIGHT FLANK: TOM STANDING BESIDE QUESTION */}
-          <div className="hidden sm:flex flex-col items-center justify-center shrink-0 w-16">
-            <ExactTomBeside
+          {/* RIGHT FLANK: CUTE MOUSE BESIDE QUESTION (NO labels, vanishes on 3 wrong) */}
+          <div className="hidden sm:flex flex-col items-center justify-center shrink-0 w-20">
+            <ExactJerryBeside
               pose={animationState === 'correct' ? 'celebrate' : animationState === 'wrong_single' ? 'wrong_react' : 'idle'}
+              hidden={animationState === 'three_wrong_react'}
             />
           </div>
         </div>
       </div>
+      <BottomRightBackButton
+        onClick={() => {
+          soundManager.playBackReturn();
+          onExit();
+        }}
+        label="Exit Quiz"
+      />
     </CategoryThemeBackground>
   );
 };

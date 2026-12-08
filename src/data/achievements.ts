@@ -4,7 +4,7 @@ export const INITIAL_ACHIEVEMENTS: Achievement[] = [
   {
     id: 'ach_first_correct',
     title: 'First Step to Wisdom',
-    description: 'Answer your first question correctly and make Jerry celebrate!',
+    description: 'Answer your first question correctly and trigger a celebration!',
     icon: '🌟',
     category: 'Progress',
     isUnlocked: false,
@@ -14,7 +14,7 @@ export const INITIAL_ACHIEVEMENTS: Achievement[] = [
   {
     id: 'ach_cheese_10',
     title: 'Cheese Collector',
-    description: 'Collect 10 pieces of golden cheese with Jerry.',
+    description: 'Collect 10 pieces of golden cheese on your adventure.',
     icon: '🧀',
     category: 'Rewards',
     isUnlocked: false,
@@ -23,8 +23,8 @@ export const INITIAL_ACHIEVEMENTS: Achievement[] = [
   },
   {
     id: 'ach_streak_3',
-    title: 'Dynamic Duo Celebration',
-    description: 'Achieve 3 consecutive correct answers and trigger the Tom & Jerry dance!',
+    title: 'Duo Celebration',
+    description: 'Achieve 3 consecutive correct answers without a mistake!',
     icon: '🎉',
     category: 'Skill',
     isUnlocked: false,
@@ -84,7 +84,7 @@ export const INITIAL_ACHIEVEMENTS: Achievement[] = [
   {
     id: 'ach_first_level',
     title: 'Adventure Victor',
-    description: 'Complete your first adventure level with Tom & Jerry!',
+    description: 'Complete your first full adventure level with flying colors!',
     icon: '🏆',
     category: 'Adventure',
     isUnlocked: false,

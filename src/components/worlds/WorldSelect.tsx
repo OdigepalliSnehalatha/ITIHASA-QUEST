@@ -45,7 +45,7 @@ export const WorldSelect: React.FC<WorldSelectProps> = ({
             </h1>
           </div>
           <p className="text-xs md:text-sm text-amber-200/70 mt-1">
-            Choose an immersive historical world to explore with Tom and Jerry.
+            Choose an immersive historical world to explore.
           </p>
         </div>
 
@@ -85,7 +85,7 @@ export const WorldSelect: React.FC<WorldSelectProps> = ({
                 5 Challenging Levels
               </span>
               <span className="px-3 py-1 rounded-lg bg-amber-500/10 border border-amber-500/20">
-                Tom & Jerry Animated
+                Interactive 3D Stage
               </span>
             </div>
           </div>
